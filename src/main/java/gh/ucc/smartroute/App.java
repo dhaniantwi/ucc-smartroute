@@ -256,9 +256,11 @@ public class App extends Application {
     }
 
     private Location resolveLocation(ComboBox<Location> picker) {
-        Location selected = picker.getValue();
-        if (selected != null) return selected;
-        return findLocation(picker.getEditor().getText());
+        String typedText = picker.getEditor().getText();
+        Location typedMatch = findLocation(typedText);
+        if (typedMatch != null) return typedMatch;
+        if (typedText != null && !typedText.isBlank()) return null;
+        return picker.getValue();
     }
 
     private void renderMarkers() {
