@@ -3,7 +3,7 @@ package gh.ucc.smartroute;
 import gh.ucc.smartroute.data.CampusDataLoader;
 import gh.ucc.smartroute.graph.WeightedGraph;
 import gh.ucc.smartroute.model.Location;
-import javafx.application.Application;
+import javafx.application.Application;\nimport javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
@@ -32,6 +32,8 @@ public class App extends Application {
         }
 
         mapView = new WebView();
+        mapView.setMinSize(0, 0);
+        mapView.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         mapView.getEngine().load(getClass().getResource("/map.html").toExternalForm());
         mapView.getEngine().getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
             if (newState == javafx.concurrent.Worker.State.SUCCEEDED) renderMarkers();
@@ -75,6 +77,21 @@ public class App extends Application {
         stage.setTitle("UCC SmartRoute — Group 28");
         stage.setScene(new Scene(root, 1200, 760));
         stage.show();
+
+        // Refresh Leaflet after JavaFX has completed the WebView's first layout
+        // and whenever the embedded browser area is resized.
+        mapView.widthProperty().addListener((obs, oldWidth, newWidth) ->
+                refreshMapSize());
+        mapView.heightProperty().addListener((obs, oldHeight, newHeight) ->
+                refreshMapSize());
+        Platform.runLater(this::refreshMapSize);
+    }
+
+    private void refreshMapSize() {
+        if (mapView != null && mapView.getEngine().getLoadWorker().getState()
+                == javafx.concurrent.Worker.State.SUCCEEDED) {
+            mapView.getEngine().executeScript("invalidateMapSize()");
+        }
     }
 
     private ComboBox<Location> locationPicker() {
