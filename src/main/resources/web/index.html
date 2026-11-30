@@ -29,8 +29,8 @@
 
       <section class="panel planner">
         <div class="panel-heading"><span class="step-icon">01</span><div><h2>Plan your journey</h2><p>Set your starting point and destination.</p></div></div>
-        <label for="from">STARTING POINT</label>
-        <input id="from" list="campus-location-options" placeholder="Search for a starting point…" autocomplete="off"><datalist id="campus-location-options"></datalist>
+        <div class="mode-switch"><label><input id="journey-mode-manual" type="radio" name="journey-mode" checked> Location to location</label><label><input id="journey-mode-gps" type="radio" name="journey-mode"> My current GPS location</label></div>
+        <div id="from-field"><label for="from">STARTING POINT</label><input id="from" list="campus-location-options" placeholder="Search for a starting point…" autocomplete="off"></div><datalist id="campus-location-options"></datalist>
         <div class="swap-row"><span class="route-rail"></span><button id="swap" class="text-button" type="button">↕ Swap locations</button></div>
         <label for="to">DESTINATION</label>
         <input id="to" list="campus-location-options" placeholder="Search for a destination…" autocomplete="off">
