@@ -72,6 +72,17 @@ class WeightedGraphTest {
     }
 
     @Test
+    void rejectedConnectionDoesNotPartiallyModifyGraph() {
+        WeightedGraph graph = sampleGraph();
+
+        assertThrows(IllegalArgumentException.class, () -> graph.addConnection("A", "D", 0));
+
+        assertTrue(graph.getNeighbours("A").stream().noneMatch(edge -> edge.destinationId().equals("D")));
+        assertTrue(graph.getNeighbours("D").stream().noneMatch(edge -> edge.destinationId().equals("A")));
+        assertTrue(graph.shortestPath("A", "D").isEmpty());
+    }
+
+    @Test
     void rejectsDuplicateConnection() {
         WeightedGraph graph = sampleGraph();
         assertThrows(IllegalArgumentException.class, () -> graph.addConnection("A", "B", 150));
