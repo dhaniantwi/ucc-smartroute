@@ -33,6 +33,13 @@ class WeightedGraphTest {
     }
 
     @Test
+    void dijkstraReturnsZeroDistanceWhenStartEqualsDestination() {
+        var route = sampleGraph().shortestPath("B", "B").orElseThrow();
+        assertEquals(List.of("B"), route.locations().stream().map(Location::id).toList());
+        assertEquals(0.0, route.totalDistanceMetres());
+    }
+
+    @Test
     void bfsVisitsReachableVerticesInBreadthFirstOrder() {
         assertEquals(List.of("A", "B", "C"),
                 sampleGraph().breadthFirstSearch("A").stream().map(Location::id).toList());
@@ -46,6 +53,13 @@ class WeightedGraphTest {
     }
 
     @Test
+    void bfsAndDfsDoNotVisitDisconnectedVertices() {
+        WeightedGraph graph = sampleGraph();
+        assertFalse(graph.breadthFirstSearch("A").stream().anyMatch(location -> location.id().equals("D")));
+        assertFalse(graph.depthFirstSearch("A").stream().anyMatch(location -> location.id().equals("D")));
+    }
+
+    @Test
     void connectionIsBidirectional() {
         assertEquals(1, sampleGraph().getNeighbours("B").stream()
                 .filter(edge -> edge.destinationId().equals("A")).count());
@@ -55,5 +69,22 @@ class WeightedGraphTest {
     void rejectsNonPositiveDistance() {
         WeightedGraph graph = sampleGraph();
         assertThrows(IllegalArgumentException.class, () -> graph.addConnection("A", "D", 0));
+    }
+
+    @Test
+    void rejectsDuplicateConnection() {
+        WeightedGraph graph = sampleGraph();
+        assertThrows(IllegalArgumentException.class, () -> graph.addConnection("A", "B", 150));
+    }
+
+    @Test
+    void rejectsConnectionFromLocationToItself() {
+        WeightedGraph graph = sampleGraph();
+        assertThrows(IllegalArgumentException.class, () -> graph.addConnection("A", "A", 10));
+    }
+
+    @Test
+    void rejectsUnknownLocationInSearch() {
+        assertThrows(IllegalArgumentException.class, () -> sampleGraph().shortestPath("A", "UNKNOWN"));
     }
 }
