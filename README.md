@@ -42,6 +42,18 @@ If your machine does not recognize `mvn`, install Maven or use the Maven Wrapper
 
 Launch the app and click **Algorithm demo** to see Dijkstra, BFS and DFS operating on a small illustrative weighted graph. The example is kept separate from the campus dataset so it cannot be mistaken for verified UCC walking routes. See `docs/PRESENTATION_CHEAT_SHEET.md` for a short demo sequence and likely lecturer questions.
 
+## Field data collection
+
+The group should use the prepared field procedure before adding real campus data:
+
+- [Field Collection Guide](docs/FIELD_COLLECTION_GUIDE.md) — instructions for recording entrance coordinates, walking GPS tracks, distances, restrictions, and evidence.
+- [Location Submission Template](docs/LOCATION_SUBMISSIONS_TEMPLATE.csv) — register for observed campus locations.
+- [Route Submission Template](docs/ROUTE_SUBMISSIONS_TEMPLATE.csv) — register for measured pedestrian segments.
+- [Data Collection Notes](docs/DATA_COLLECTION.md) — project data rules.
+- [Data Sources and Verification](docs/DATA_SOURCES_AND_VERIFICATION.md) — research leads and evidence standards.
+
+Submissions begin as pending. Only independently reviewed, verified records may be imported into the live application CSV files.
+
 ## Data files
 
 - `src/main/resources/data/locations.csv` — campus map markers.
