@@ -2,13 +2,11 @@ const byId = id => document.getElementById(id);
 const fromSelect = byId("from");
 const toSelect = byId("to");
 const algorithmStart = byId("algorithm-start");
-const locationOptions = byId("campus-location-options");
 let campusLocations = [];
 let routeLayer = null;
 let gpsMarker = null;
 let markerLayer = null;
 let map = null;
-
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
@@ -16,150 +14,100 @@ function escapeHtml(value) {
 }
 function setNotice(message) { byId("map-notice").textContent = message; }
 function setError(message) { byId("form-error").textContent = message || ""; }
-function fillLocations(locations) {
-  locationOptions.innerHTML = "";
-  locations.forEach(location => {
-    const option = document.createElement("option");
-    option.value = location.name;
-    locationOptions.appendChild(option);
+function setupAutocomplete(input) {
+  const menu = input.closest(".autocomplete").querySelector(".suggestions");
+  let activeIndex = -1;
+  function close() { menu.classList.remove("open"); input.setAttribute("aria-expanded", "false"); activeIndex = -1; }
+  function choose(location) { input.value = location.name; close(); input.dispatchEvent(new Event("change", {bubbles:true})); }
+  function render() {
+    const query = input.value.trim().toLocaleLowerCase();
+    const matches = campusLocations.filter(location => !query || location.name.toLocaleLowerCase().includes(query)).slice(0, 9);
+    menu.innerHTML = "";
+    if (!matches.length) {
+      const empty = document.createElement("div"); empty.className = "suggestion-empty"; empty.textContent = "No matching campus locations"; menu.appendChild(empty);
+    } else matches.forEach(location => {
+      const option = document.createElement("button"); option.type = "button"; option.className = "suggestion-option"; option.setAttribute("role", "option"); option.setAttribute("aria-selected", "false");
+      const name = document.createElement("span"); name.textContent = location.name;
+      const site = document.createElement("small"); site.textContent = location.site === "old" ? "Southern / Old Site" : "Northern / New Site";
+      option.append(name, site); option.addEventListener("mousedown", event => event.preventDefault()); option.addEventListener("click", () => choose(location)); menu.appendChild(option);
+    });
+    menu.classList.add("open"); input.setAttribute("aria-expanded", "true"); activeIndex = -1;
+  }
+  input.addEventListener("focus", render); input.addEventListener("input", render);
+  input.addEventListener("keydown", event => {
+    const options = [...menu.querySelectorAll(".suggestion-option")];
+    if (event.key === "ArrowDown" && options.length) { event.preventDefault(); activeIndex = Math.min(activeIndex + 1, options.length - 1); }
+    else if (event.key === "ArrowUp" && options.length) { event.preventDefault(); activeIndex = Math.max(activeIndex - 1, 0); }
+    else if (event.key === "Enter" && activeIndex >= 0 && options[activeIndex]) { event.preventDefault(); options[activeIndex].click(); return; }
+    else if (event.key === "Escape") { close(); return; } else return;
+    options.forEach((option,index) => { option.classList.toggle("active",index===activeIndex); option.setAttribute("aria-selected",String(index===activeIndex)); });
   });
+  input.addEventListener("blur", () => window.setTimeout(close, 120));
 }
 function selectedLocationId(input) {
-  const value = input.value.trim().toLowerCase();
-  const match = campusLocations.find(location =>
-    location.name.toLowerCase() === value || location.id.toLowerCase() === value);
+  const value = input.value.trim().toLocaleLowerCase();
+  const match = campusLocations.find(location => location.name.toLocaleLowerCase() === value || location.id.toLocaleLowerCase() === value);
   return match ? match.id : "";
 }
 function initMap() {
-  map = L.map("map", {zoomControl:true, minZoom:13, maxZoom:20, maxBoundsViscosity:.9, scrollWheelZoom:true})
-    .setView([5.1128,-1.2888],14);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    minZoom:13,maxZoom:20,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  }).addTo(map);
+  map = L.map("map",{zoomControl:true,minZoom:13,maxZoom:20,maxBoundsViscosity:.9,scrollWheelZoom:true}).setView([5.1128,-1.2888],14);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{minZoom:13,maxZoom:20,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
   markerLayer = L.layerGroup().addTo(map);
 }
 function showCampusLocations() {
   markerLayer.clearLayers();
-  campusLocations.forEach(location => L.marker([location.latitude,location.longitude])
-    .bindPopup("<strong>"+escapeHtml(location.name)+"</strong>").addTo(markerLayer));
-  if (campusLocations.length) {
-    const bounds = L.latLngBounds(campusLocations.map(location => [location.latitude,location.longitude]));
-    map.setMaxBounds(bounds.pad(.55));
-    map.fitBounds(bounds.pad(.2),{maxZoom:16});
-  }
+  campusLocations.forEach(location => L.marker([location.latitude,location.longitude]).bindPopup("<strong>"+escapeHtml(location.name)+"</strong><br><small>Demonstration map position</small>").addTo(markerLayer));
+  if (campusLocations.length) { const bounds=L.latLngBounds(campusLocations.map(location=>[location.latitude,location.longitude])); map.setMaxBounds(bounds.pad(.55)); map.fitBounds(bounds.pad(.2),{maxZoom:16}); }
 }
-function clearRoute() {
-  if (routeLayer) map.removeLayer(routeLayer);
-  if (gpsMarker) map.removeLayer(gpsMarker);
-  routeLayer = null;
-  gpsMarker = null;
-}
-function drawRoute(points, gpsStartLocation) {
-  clearRoute();
-  if (!points || !points.length) return;
-  routeLayer = L.polyline(points,{color:"#145dcc",weight:6,opacity:.95,lineCap:"round",lineJoin:"round",dashArray:gpsStartLocation ? "9 7" : null}).addTo(map);
-  if (gpsStartLocation) gpsMarker = L.circleMarker([gpsStartLocation.latitude,gpsStartLocation.longitude],{radius:9,color:"#fff",weight:3,fillColor:"#16a36a",fillOpacity:1}).bindPopup("<strong>Your current GPS position</strong>").addTo(map);
-  if (points.length === 1) map.setView(points[0],17);
-  else map.fitBounds(routeLayer.getBounds().pad(.2),{maxZoom:18});
+function clearRoute() { if(routeLayer)map.removeLayer(routeLayer); if(gpsMarker)map.removeLayer(gpsMarker); routeLayer=null; gpsMarker=null; }
+function drawRoute(points,gpsStartLocation) {
+  clearRoute(); if(!points||!points.length)return;
+  routeLayer=L.polyline(points,{color:"#145dcc",weight:6,opacity:.95,lineCap:"round",lineJoin:"round",dashArray:gpsStartLocation?"9 7":null}).addTo(map);
+  if(gpsStartLocation)gpsMarker=L.circleMarker([gpsStartLocation.latitude,gpsStartLocation.longitude],{radius:9,color:"#fff",weight:3,fillColor:"#16a36a",fillOpacity:1}).bindPopup("<strong>Your current GPS position</strong>").addTo(map);
+  if(points.length===1)map.setView(points[0],17);else map.fitBounds(routeLayer.getBounds().pad(.2),{maxZoom:18});
 }
 function showRouteDetails(data) {
-  byId("route-empty").classList.add("hidden");
-  byId("route-result").classList.remove("hidden");
-  byId("distance").textContent = Math.round(data.distanceMetres) + " m";\n  byId("distance-label").textContent = data.simulated ? "SIMULATED DISTANCE — NOT VERIFIED" : "VERIFIED ROUTE DISTANCE";
-  const list = byId("route-steps");
-  list.innerHTML = "";
-  data.locations.forEach((location,index) => {
-    const li = document.createElement("li");
-    const kind = index === 0 ? "START" : index === data.locations.length-1 ? "DESTINATION" : "WAYPOINT " + index;
-    li.innerHTML = '<span class="step-dot"></span><span><span class="route-step-name">'+escapeHtml(location.name)+'</span><span class="route-step-kind">'+kind+'</span></span>';
-    list.appendChild(li);
-  });
-  byId("geometry-note").textContent = data.simulated ? "DEMO SIMULATION — the route shape and distance are synthetic, not verified UCC pedestrian directions." : "Verified campus graph route.";
+  byId("route-empty").classList.add("hidden"); byId("route-result").classList.remove("hidden");
+  byId("distance").textContent=Math.round(data.distanceMetres)+" m"; byId("distance-label").textContent="DEMO DISTANCE — NOT VERIFIED";
+  const list=byId("route-steps"); list.innerHTML="";
+  data.locations.forEach((location,index)=>{const li=document.createElement("li");const kind=index===0?"START":index===data.locations.length-1?"DESTINATION":"JUNCTION / WAYPOINT "+index;li.innerHTML='<span class="step-dot"></span><span><span class="route-step-name">'+escapeHtml(location.name)+'</span><span class="route-step-kind">'+kind+'</span></span>';list.appendChild(li);});
+  byId("geometry-note").textContent="DEMO SIMULATION — campus positions, junction connections, route shape and distance are illustrative, not verified UCC pedestrian directions.";
 }
-function clearRouteDetails() {
-  clearRoute();
-  byId("route-result").classList.add("hidden");
-  byId("route-empty").classList.remove("hidden");
+function clearRouteDetails(){clearRoute();byId("route-result").classList.add("hidden");byId("route-empty").classList.remove("hidden");}
+async function loadLocations(){
+  try{
+    const response=await fetch("/api/locations");if(!response.ok)throw new Error("Could not load campus locations.");
+    campusLocations=await response.json();[fromSelect,toSelect,algorithmStart].forEach(setupAutocomplete);
+    if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";algorithmStart.value="Sam Jonah Library";}
+    showCampusLocations();setNotice("40 demonstration locations loaded across the New and Old Sites. Map positions and paths are illustrative.");
+    byId("map-subtitle").textContent=campusLocations.length+" demonstration campus locations · New and Old Sites";
+  }catch(error){setNotice(error.message);setError(error.message);}
 }
-async function loadLocations() {
-  try {
-    const response = await fetch("/api/locations");
-    if (!response.ok) throw new Error("Could not load campus locations.");
-    campusLocations = await response.json();
-    fillLocations(campusLocations);
-    if (campusLocations.length) {
-      fromSelect.value = campusLocations[0].name;
-      toSelect.value = campusLocations.length > 1 ? campusLocations[campusLocations.length-1].name : campusLocations[0].name;
-      algorithmStart.value = campusLocations[0].name;
-    }
-    showCampusLocations();
-    setNotice("Campus markers loaded. Verified pedestrian connections are being collected.");
-    byId("map-subtitle").textContent = campusLocations.length + " registered campus locations";
-  } catch (error) {
-    setNotice(error.message);
-    setError(error.message);
-  }
+async function findRoute(){
+  setError("");const gpsMode=byId("journey-mode-gps").checked;const from=selectedLocationId(fromSelect),to=selectedLocationId(toSelect);
+  if(!to){setError("Choose a destination from the suggestions.");return;}if(!gpsMode&&!from){setError("Choose a starting point from the suggestions.");return;}if(!gpsMode&&from===to){setError("Your starting point and destination are the same.");return;}
+  const button=byId("find-route");button.disabled=true;button.textContent="Finding route…";
+  try{
+    let routeUrl="/api/route?to="+encodeURIComponent(to);let gpsOrigin=null;
+    if(gpsMode){if(!navigator.geolocation)throw new Error("This browser does not support GPS location.");const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:10000}));gpsOrigin={latitude:position.coords.latitude,longitude:position.coords.longitude};routeUrl+="&lat="+encodeURIComponent(gpsOrigin.latitude)+"&lon="+encodeURIComponent(gpsOrigin.longitude);setNotice("GPS position acquired. Finding a path through the demonstration campus network…");}
+    else routeUrl+="&from="+encodeURIComponent(from);
+    const response=await fetch(routeUrl);const data=await response.json();if(!response.ok)throw new Error(data.error||"No route could be calculated.");
+    drawRoute(data.geometry,gpsOrigin);showRouteDetails(data);setNotice("DEMO SIMULATION — Dijkstra calculated a route through the illustrative campus graph. Not for real-world navigation.");
+  }catch(error){clearRouteDetails();setError(error.message);setNotice(error.message);}
+  finally{button.disabled=false;button.innerHTML='Find shortest route <span>→</span>';}
 }
-async function findRoute() {
-  setError("");
-  const gpsMode = byId("journey-mode-gps").checked;
-  const from = selectedLocationId(fromSelect), to = selectedLocationId(toSelect);
-  if (!to) { setError("Please choose a destination."); return; }
-  if (!gpsMode && !from) { setError("Please choose a starting point."); return; }
-  if (!gpsMode && from === to) { setError("Your starting point and destination are the same."); return; }
-  const button = byId("find-route");
-  button.disabled = true; button.textContent = "Finding route…";
-  try {
-    let routeUrl = "/api/route?to="+encodeURIComponent(to);
-    if (gpsMode) {
-      if (!navigator.geolocation) throw new Error("This browser does not support GPS location.");
-      const position = await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:10000}));
-      routeUrl += "&lat="+encodeURIComponent(position.coords.latitude)+"&lon="+encodeURIComponent(position.coords.longitude);
-      setNotice("GPS position acquired. Calculating the route…");
-    } else routeUrl += "&from="+encodeURIComponent(from);
-    const response = await fetch(routeUrl);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "No route could be calculated.");
-    drawRoute(data.geometry, data.gpsStart ? data.locations[0] : null);
-    showRouteDetails(data);
-    setNotice(data.simulated ? "SIMULATION ONLY — not for real-world navigation." : "Shortest verified route calculated using Dijkstra's algorithm.");
-  } catch (error) {
-    clearRouteDetails();
-    setError(error.message);
-    setNotice(error.message);
-  } finally {
-    button.disabled = false; button.innerHTML = 'Find shortest route <span>→</span>';
-  }
+async function runTraversal(algorithm){
+  const start=selectedLocationId(algorithmStart);if(!start){byId("algorithm-output").textContent="Choose a starting location from the suggestions.";return;}
+  try{const response=await fetch("/api/traversal?algorithm="+algorithm+"&start="+encodeURIComponent(start));const data=await response.json();if(!response.ok)throw new Error(data.error||"Traversal failed.");
+    const title=algorithm.toUpperCase()==="BFS"?"BREADTH-FIRST SEARCH":"DEPTH-FIRST SEARCH";
+    byId("algorithm-output").textContent=title+"\nVisited "+data.visited.length+" connected location(s):\n"+data.visited.map(item=>item.name).join(" → ")+"\n\nThe traversal follows the illustrative connected campus graph.";
+  }catch(error){byId("algorithm-output").textContent=error.message;}
 }
-async function runTraversal(algorithm) {
-  const start = selectedLocationId(algorithmStart);
-  if (!start) { byId("algorithm-output").textContent = "Choose a starting location first."; return; }
-  try {
-    const response = await fetch("/api/traversal?algorithm="+algorithm+"&start="+encodeURIComponent(start));
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Traversal failed.");
-    const title = algorithm.toUpperCase() === "BFS" ? "BREADTH-FIRST SEARCH" : "DEPTH-FIRST SEARCH";
-    byId("algorithm-output").textContent = title+"\nVisited "+data.visited.length+" connected location(s):\n"+data.visited.map(item=>item.name).join(" → ")+"\n\nOnly connected vertices in the current campus graph are visited.";
-  } catch (error) { byId("algorithm-output").textContent = error.message; }
-}
-async function runDemo() {
-  try {
-    const response = await fetch("/api/demo");
-    const data = await response.json();
-    byId("algorithm-output").textContent = data.report;
-    clearRoute();
-    setNotice("Illustrative algorithm demo uses a separate sample graph, not verified UCC paths.");
-  } catch (error) { byId("algorithm-output").textContent = error.message; }
-}
+async function runDemo(){try{const response=await fetch("/api/demo");const data=await response.json();byId("algorithm-output").textContent=data.report;clearRoute();setNotice("Illustrative algorithm demo uses a separate sample graph, not verified UCC paths.");}catch(error){byId("algorithm-output").textContent=error.message;}}
 byId("find-route").addEventListener("click",findRoute);
-const updateJourneyMode = () => byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked);
-byId("journey-mode-gps").addEventListener("change",updateJourneyMode);
-byId("journey-mode-manual").addEventListener("change",updateJourneyMode);
-byId("swap").addEventListener("click",()=>{
-  const value=fromSelect.value; fromSelect.value=toSelect.value; toSelect.value=value;
-});
-byId("run-bfs").addEventListener("click",()=>runTraversal("bfs"));
-byId("run-dfs").addEventListener("click",()=>runTraversal("dfs"));
-byId("run-demo").addEventListener("click",runDemo);
-initMap();
-loadLocations();
+const updateJourneyMode=()=>byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked);
+byId("journey-mode-gps").addEventListener("change",updateJourneyMode);byId("journey-mode-manual").addEventListener("change",updateJourneyMode);
+byId("swap").addEventListener("click",()=>{const value=fromSelect.value;fromSelect.value=toSelect.value;toSelect.value=value;});
+byId("run-bfs").addEventListener("click",()=>runTraversal("bfs"));byId("run-dfs").addEventListener("click",()=>runTraversal("dfs"));byId("run-demo").addEventListener("click",runDemo);
+document.addEventListener("click",event=>{if(!event.target.closest(".autocomplete"))document.querySelectorAll(".suggestions.open").forEach(menu=>menu.classList.remove("open"));});
+initMap();loadLocations();
