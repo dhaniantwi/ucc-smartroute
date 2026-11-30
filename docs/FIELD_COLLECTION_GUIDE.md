@@ -131,7 +131,7 @@ Keep the collection register and evidence files as the audit record. Do not put 
 After importing:
 1. Run `mvn clean test`.
 2. Run `mvn javafx:run`.
-3. Check that the route appears in the correct place and follows the recorded path as closely as the current map representation permits.
+3. Check that the route appears in the correct place and follows the GPS geometry where supplied; confirm any straight fallback segments are clearly identified.
 4. Confirm the route distance and endpoints against the evidence.
 
 ## 8. Current prototype limitation
