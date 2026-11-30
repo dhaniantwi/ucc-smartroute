@@ -3,8 +3,8 @@ llt,LLT (S.K. Adjepong Lecture Theatre),New Site,5.11704,-1.29142,provisional_ex
 new-exam-centre,New Examination Centre,New Site,5.12069,-1.29379,provisional_existing,Existing project coordinate; verify exact entrance
 old-library-parking,Old Library Parking Lot,Old Site,5.10445,-1.28393,provisional_existing,Existing project coordinate; verify exact entrance
 main-library,Sam Jonah Library (Main Library),New Site,,,needs_field_verification,Confirm main pedestrian entrance
-science-lecture-theatre,Science Lecture Theatre,New Site,,,needs_field_verification,Confirm the exact lecture theatre/building intended
-school-of-business,School of Business,New Site,,,needs_field_verification,Confirm main pedestrian entrance
+science-lecture-theatre,Science Lecture Theatre,New Site,,,needs_field_verification,Confirm the exact lecture theatre/building intended; do not substitute New Lecture Theatre
+school-of-business,School of Business,New Site,5.12081,-1.29497,third_party_map_reference_unverified,Mapcarta/OpenStreetMap feature coordinate; likely building/place reference not confirmed main pedestrian entrance
 school-of-medical-sciences,School of Medical Sciences academic building,New Site,,,needs_field_verification,Do not confuse with the separate Clinical Teaching Centre/Medical Village
 amissah-arthur-language-centre,K.B. Amissah-Arthur Language Centre,New Site,,,needs_field_verification,Confirm main pedestrian entrance
 src-secretariat,SRC Secretariat,New Site,,,needs_field_verification,Confirm whether this means the SRC Secretariat office in SRC Hall or another office
@@ -13,6 +13,6 @@ valco-hall,Valco Hall,New Site,,,needs_field_verification,Distinguish Valco Hall
 oguaa-hall,Oguaa Hall,Old Site,,,needs_field_verification,Confirm main pedestrian entrance
 superannuation-hall,Superannuation Hall,New Site,,,needs_field_verification,Confirm exact hall entrance and official naming
 casford-hall,Casley Hayford Hall (Casford Hall),New Site,,,needs_field_verification,Use official name with common alias
-central-administration-new,Central Administration (Emmanuel Adow Obeng Building),New Site,,,needs_field_verification,User selected New Site block; confirm main pedestrian entrance
+central-administration-new,Central Administration (Emmanuel Adow Obeng Building),New Site,,,needs_field_verification,User selected New Site block; official UCC pages confirm building identity but no reliable entrance coordinate found
 ucc-main-gate,UCC Main Gate (candidate: East Gate),New Site,,,needs_field_verification,UCC East Gate is described as a main New Site entrance; confirm this is the intended gate
 student-centre,Student Centre,New Site,,,needs_field_verification,Confirm exact building/entrance; do not confuse with SRC Hall or shuttle terminal
