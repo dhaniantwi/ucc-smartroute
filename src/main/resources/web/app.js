@@ -5,6 +5,7 @@ const algorithmStart = byId("algorithm-start");
 const locationOptions = byId("campus-location-options");
 let campusLocations = [];
 let routeLayer = null;
+let gpsMarker = null;
 let markerLayer = null;
 let map = null;
 
@@ -49,12 +50,15 @@ function showCampusLocations() {
 }
 function clearRoute() {
   if (routeLayer) map.removeLayer(routeLayer);
+  if (gpsMarker) map.removeLayer(gpsMarker);
   routeLayer = null;
+  gpsMarker = null;
 }
-function drawRoute(points) {
+function drawRoute(points, gpsStartLocation) {
   clearRoute();
   if (!points || !points.length) return;
-  routeLayer = L.polyline(points,{color:"#145dcc",weight:6,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(map);
+  routeLayer = L.polyline(points,{color:"#145dcc",weight:6,opacity:.95,lineCap:"round",lineJoin:"round",dashArray:gpsStartLocation ? "9 7" : null}).addTo(map);
+  if (gpsStartLocation) gpsMarker = L.circleMarker([gpsStartLocation.latitude,gpsStartLocation.longitude],{radius:9,color:"#fff",weight:3,fillColor:"#16a36a",fillOpacity:1}).bindPopup("<strong>Your current GPS position</strong>").addTo(map);
   if (points.length === 1) map.setView(points[0],17);
   else map.fitBounds(routeLayer.getBounds().pad(.2),{maxZoom:18});
 }
@@ -116,7 +120,7 @@ async function findRoute() {
     const response = await fetch(routeUrl);
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "No route could be calculated.");
-    drawRoute(data.geometry);
+    drawRoute(data.geometry, data.gpsStart ? data.locations[0] : null);
     showRouteDetails(data);
     setNotice(data.simulated ? "SIMULATION ONLY — not for real-world navigation." : "Shortest verified route calculated using Dijkstra's algorithm.");
   } catch (error) {
