@@ -28,6 +28,9 @@ public final class WeightedGraph {
         requireVertex(fromId);
         requireVertex(toId);
         if (fromId.equals(toId)) throw new IllegalArgumentException("A location cannot connect to itself");
+        if (!Double.isFinite(distanceMetres) || distanceMetres <= 0) {
+            throw new IllegalArgumentException("Edge weight must be positive and finite");
+        }
         addDirectedEdge(fromId, toId, distanceMetres);
         addDirectedEdge(toId, fromId, distanceMetres);
     }
