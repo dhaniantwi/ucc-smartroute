@@ -13,7 +13,7 @@ The three original coordinates retained unchanged from the earlier project datas
 - New Examination Centre
 - Old Library Parking Lot
 
-The remaining locations were initially assigned approximate demonstration placements. Two map-reference passes have now replaced 19 locations with publicly published OSM or Overture feature/place coordinates. Those are reference points, not surveyed pedestrian entrances. The other 21 coordinates remain illustrative. The 75 weighted connections are still a logical illustrative graph, not measured pedestrian paths or distances.
+The remaining locations were initially assigned approximate demonstration placements. Two map-reference passes have now replaced 18 locations with publicly published OSM or Overture feature/place coordinates; SWLT has since been updated using the coordinate supplied by the project user. Those are reference points, not surveyed pedestrian entrances. The other 21 coordinates remain illustrative. The 75 weighted connections are still a logical illustrative graph, not measured pedestrian paths or distances.
 
 The browser's pedestrian router uses OpenStreetMap-based Valhalla geometry. In the current main-branch implementation, Dijkstra's ordered demonstration waypoints are still passed into the router. A separate open pull request proposes routing directly between the two selected endpoints, validating endpoint offsets, and keeping the graph algorithm demonstration separate. Until that routing change is merged and tested with the updated data, do not describe the displayed routes as verified campus directions.
 
@@ -21,14 +21,14 @@ The browser's pedestrian router uses OpenStreetMap-based Valhalla geometry. In t
 
 ## Map-reference updates (November 2026)
 
-The following 13 locations now use published map-feature/place coordinates. Every entry remains **provisional** and must be checked against the campus and the actual pedestrian entrance before it is used as a real navigation endpoint.
+The following 19 locations now use published map-feature/place coordinates or a user-confirmed map pin. Every entry remains **provisional** and must be checked against the campus and the actual pedestrian entrance before it is used as a real navigation endpoint.
 
 | Location | Latitude | Longitude | Source / evidence |
 |---|---:|---:|---|
 | Sam Jonah Library | 5.116560 | -1.290930 | OSM building feature, way 441638613 |
 | LLT | 5.117040 | -1.291420 | OSM building feature, way 441635375 |
 | Science Market | 5.115120 | -1.292610 | Overture Maps place record; published confidence 0.68 |
-| SWLT | 5.117820 | -1.298330 | OSM mapped school point, node 11969561269 |
+| SWLT | 5.1181932 | -1.2981741 | User-provided exact map pin (replaces earlier OSM point) |
 | NLT | 5.122110 | -1.295780 | OSM building feature, way 956538226 |
 | CALC | 5.119520 | -1.292340 | OSM building feature, way 441629165 |
 | Auditorium 900 | 5.119430 | -1.292070 | OSM conference-centre point, node 12269841275 |
@@ -45,7 +45,7 @@ The following 13 locations now use published map-feature/place coordinates. Ever
 | University Press | 5.104730 | -1.284960 | OSM building feature for UCC Printing Press, way 528970217 |
 | Old Library Parking Lot | 5.104450 | -1.283930 | OSM parking point, node 5484515306 |
 
-Source URLs, coordinate types, statuses, and caveats are recorded in `src/main/resources/data/location_sources.csv`. OSM feature coordinates may represent a building feature or mapped point; they must not be described as doors, entrances, or exact standing positions. Overture confidence describes the source record's confidence that a place exists, not the accuracy of an entrance coordinate.
+Source URLs, coordinate types, statuses, and caveats are recorded in `src/main/resources/data/location_sources.csv`. The SWLT coordinate was supplied directly by the project user and is recorded as a user-confirmed map pin, not as a field-surveyed entrance. OSM feature coordinates may represent a building feature or mapped point; they must not be described as doors, entrances, or exact standing positions. Overture confidence describes the source record's confidence that a place exists, not the accuracy of an entrance coordinate.
 
 The remaining 21 coordinates are still illustrative. The 75 edges in `connections.csv` also remain invented demonstration weights, not surveyed walking links.
 
