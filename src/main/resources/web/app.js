@@ -68,10 +68,10 @@ function drawRoute(points,gpsStartLocation) {
 }
 function showRouteDetails(data) {
   byId("route-empty").classList.add("hidden"); byId("route-result").classList.remove("hidden");
-  byId("distance").textContent=Math.round(data.distanceMetres)+" m"; byId("distance-label").textContent="DEMO DISTANCE — NOT VERIFIED";
+  byId("distance").textContent=Math.round(data.distanceMetres)+" m"; byId("distance-label").textContent="OPENSTREETMAP WALKING DISTANCE · DEMO POINTS";
   const list=byId("route-steps"); list.innerHTML="";
   data.locations.forEach((location,index)=>{const li=document.createElement("li");const kind=index===0?"START":index===data.locations.length-1?"DESTINATION":"JUNCTION / WAYPOINT "+index;li.innerHTML='<span class="step-dot"></span><span><span class="route-step-name">'+escapeHtml(location.name)+'</span><span class="route-step-kind">'+kind+'</span></span>';list.appendChild(li);});
-  byId("geometry-note").textContent="DEMO SIMULATION — campus positions, junction connections, route shape and distance are illustrative, not verified UCC pedestrian directions.";
+  const directionsPanel=byId("walking-directions-panel"); const directions=byId("walking-instructions"); directions.innerHTML=""; (data.maneuvers||[]).forEach(instruction=>{const item=document.createElement("li");item.textContent=instruction;directions.appendChild(item);}); directionsPanel.classList.toggle("hidden",directions.children.length===0); byId("geometry-note").textContent="MAP GEOMETRY: OpenStreetMap pedestrian network. IMPORTANT: campus points and Dijkstra graph weights are still illustrative, so this is not yet verified UCC navigation.";
 }
 function clearRouteDetails(){clearRoute();byId("route-result").classList.add("hidden");byId("route-empty").classList.remove("hidden");}
 async function loadLocations(){
@@ -79,7 +79,7 @@ async function loadLocations(){
     const response=await fetch("/api/locations");if(!response.ok)throw new Error("Could not load campus locations.");
     campusLocations=await response.json();[fromSelect,toSelect,algorithmStart].forEach(setupAutocomplete);
     if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";algorithmStart.value="Sam Jonah Library";}
-    showCampusLocations();setNotice("40 demonstration locations loaded across the New and Old Sites. Map positions and paths are illustrative.");
+    showCampusLocations();setNotice("40 searchable demonstration locations loaded. Campus points are illustrative; walking route geometry is requested from OpenStreetMap.");
     byId("map-subtitle").textContent=campusLocations.length+" demonstration campus locations · New and Old Sites";
   }catch(error){setNotice(error.message);setError(error.message);}
 }
@@ -92,7 +92,7 @@ async function findRoute(){
     if(gpsMode){if(!navigator.geolocation)throw new Error("This browser does not support GPS location.");const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:10000}));gpsOrigin={latitude:position.coords.latitude,longitude:position.coords.longitude};routeUrl+="&lat="+encodeURIComponent(gpsOrigin.latitude)+"&lon="+encodeURIComponent(gpsOrigin.longitude);setNotice("GPS position acquired. Finding a path through the demonstration campus network…");}
     else routeUrl+="&from="+encodeURIComponent(from);
     const response=await fetch(routeUrl);const data=await response.json();if(!response.ok)throw new Error(data.error||"No route could be calculated.");
-    drawRoute(data.geometry,gpsOrigin);showRouteDetails(data);setNotice("DEMO SIMULATION — Dijkstra calculated a route through the illustrative campus graph. Not for real-world navigation.");
+    drawRoute(data.geometry,gpsOrigin);showRouteDetails(data);setNotice("Route shape follows OpenStreetMap pedestrian paths where mapped. Campus locations and Dijkstra waypoints are demonstration data, not verified directions.");
   }catch(error){clearRouteDetails();setError(error.message);setNotice(error.message);}
   finally{button.disabled=false;button.innerHTML='Find shortest route <span>→</span>';}
 }

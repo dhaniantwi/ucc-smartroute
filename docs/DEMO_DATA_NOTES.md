@@ -13,7 +13,9 @@ Only the three original coordinates already present in the project were retained
 - New Examination Centre
 - Old Library Parking Lot
 
-The other coordinates are approximate demonstration placements arranged to create a readable campus-style map. The 75 weighted connections are a logical illustrative graph, not measured pedestrian paths or distances. The app must continue to label every calculated route and distance as a demonstration simulation and must not present them as reliable walking directions.
+The other coordinates are approximate demonstration placements arranged to create a readable campus-style map. The 75 weighted connections are a logical illustrative graph, not measured pedestrian paths or distances. Dijkstra uses these demonstration weights to choose an ordered sequence of campus points. The browser server then asks the Valhalla pedestrian router (using OpenStreetMap data) for a walkable map shape through those points. If the public routing service cannot find a pedestrian route, SmartRoute reports that failure and draws no fabricated straight line.
+
+**This improves the route geometry but does not make the campus dataset verified.** The demonstration coordinates can snap to nearby mapped paths, and that snap may not correspond to a building entrance or the route a UCC student should take. The app must continue to warn that the campus points and Dijkstra graph weights are illustrative. The public Valhalla demo service is rate-limited and is suitable for development/presentation testing, not guaranteed production hosting.
 
 ## Areas represented
 
@@ -40,3 +42,13 @@ When the team collects field data:
 - UCC campus map reproduced in a UCC repository thesis appendix: https://ir.ucc.edu.gh/xmlui/bitstream/handle/123456789/11144/TWUMASI%202021.pdf?isAllowed=y&sequence=1#page=487
 
 Names and areas are subject to confirmation against current university information. The public sources do not establish the demonstration coordinates or edge weights.
+
+
+## Pedestrian route geometry implementation
+
+- Route geometry is requested from the public FOSSGIS Valhalla demo endpoint using the pedestrian costing profile and OpenStreetMap data.
+- Dijkstra still runs in the Java weighted graph and supplies the ordered demonstration waypoints.
+- The route response uses Valhalla's encoded polyline6 geometry and pedestrian maneuver instructions.
+- If the routing service cannot find a pedestrian route, the app reports the failure. There is deliberately no straight-line or decorative-curve fallback.
+- Public service documentation: https://valhalla.github.io/valhalla/start/introduction/ and https://valhalla.github.io/valhalla/api/route/api-reference/.
+- Retain OpenStreetMap attribution when changing map providers.
