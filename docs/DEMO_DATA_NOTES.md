@@ -13,7 +13,7 @@ The three original coordinates retained unchanged from the earlier project datas
 - New Examination Centre
 - Old Library Parking Lot
 
-The remaining locations were initially assigned approximate demonstration placements. Two map-reference passes have now replaced 18 locations with publicly published OSM or Overture feature/place coordinates. Those are reference points, not surveyed pedestrian entrances. The other 22 coordinates remain illustrative. The 75 weighted connections are still a logical illustrative graph, not measured pedestrian paths or distances.
+The remaining locations were initially assigned approximate demonstration placements. Two map-reference passes have now replaced 19 locations with publicly published OSM or Overture feature/place coordinates. Those are reference points, not surveyed pedestrian entrances. The other 21 coordinates remain illustrative. The 75 weighted connections are still a logical illustrative graph, not measured pedestrian paths or distances.
 
 The browser's pedestrian router uses OpenStreetMap-based Valhalla geometry. In the current main-branch implementation, Dijkstra's ordered demonstration waypoints are still passed into the router. A separate open pull request proposes routing directly between the two selected endpoints, validating endpoint offsets, and keeping the graph algorithm demonstration separate. Until that routing change is merged and tested with the updated data, do not describe the displayed routes as verified campus directions.
 
@@ -47,7 +47,7 @@ The following 13 locations now use published map-feature/place coordinates. Ever
 
 Source URLs, coordinate types, statuses, and caveats are recorded in `src/main/resources/data/location_sources.csv`. OSM feature coordinates may represent a building feature or mapped point; they must not be described as doors, entrances, or exact standing positions. Overture confidence describes the source record's confidence that a place exists, not the accuracy of an entrance coordinate.
 
-The remaining 22 coordinates are still illustrative. The 75 edges in `connections.csv` also remain invented demonstration weights, not surveyed walking links.
+The remaining 21 coordinates are still illustrative. The 75 edges in `connections.csv` also remain invented demonstration weights, not surveyed walking links.
 
 ## Areas represented
 
