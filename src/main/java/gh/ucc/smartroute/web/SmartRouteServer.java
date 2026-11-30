@@ -60,38 +60,67 @@ public final class SmartRouteServer {
     }
 
     private void route(HttpExchange exchange) throws IOException {
-        if (!"GET".equals(exchange.getRequestMethod())) {
-            sendJson(exchange, 405, "{\"error\":\"GET required\"}");
-            return;
-        }
+        if (!"GET".equals(exchange.getRequestMethod())) { sendJson(exchange, 405, "{\"error\":\"GET required\"}"); return; }
         Map<String, String> query = queryParameters(exchange);
-        String from = query.get("from");
-        String to = query.get("to");
-        if (from == null || to == null || from.isBlank() || to.isBlank()) {
-            sendJson(exchange, 400, "{\"error\":\"Both from and to location IDs are required.\"}");
-            return;
-        }
+        String from = query.get("from"), to = query.get("to");
+        if (to == null || to.isBlank()) { sendJson(exchange, 400, "{\"error\":\"A destination is required.\"}"); return; }
         try {
-            var result = graph.shortestPath(from, to);
-            if (result.isEmpty()) {
-                sendJson(exchange, 404, "{\"error\":\"No verified pedestrian route is available between these locations yet.\"}");
-                return;
-            }
-            var route = result.get();
+            Location destination = graph.getLocation(to);
+            boolean gpsStart = query.containsKey("lat") && query.containsKey("lon");
+            double latitude = gpsStart ? Double.parseDouble(query.get("lat")) : 0;
+            double longitude = gpsStart ? Double.parseDouble(query.get("lon")) : 0;
+            Location origin = gpsStart ? new Location("current-gps", "Your current location", latitude, longitude) : graph.getLocation(from);
+            if (origin.id().equals(destination.id())) { sendJson(exchange, 400, "{\"error\":\"Starting point and destination are the same.\"}"); return; }
+            var verified = gpsStart ? java.util.Optional.<gh.ucc.smartroute.model.Route>empty() : graph.shortestPath(from, to);
+            boolean simulated = verified.isEmpty();
+            var route = simulated ? simulatedShortestPath(origin, destination) : verified.orElseThrow();
             List<Location> path = route.locations();
             String pathJson = path.stream().map(location -> "{\"id\":" + quote(location.id())
-                    + ",\"name\":" + quote(location.name())
-                    + ",\"latitude\":" + location.latitude()
-                    + ",\"longitude\":" + location.longitude() + "}")
-                    .collect(Collectors.joining(",", "[", "]"));
-            String pointsJson = routePoints(path).stream()
-                    .map(point -> "[" + point.latitude() + "," + point.longitude() + "]")
+                    + ",\"name\":" + quote(location.name()) + ",\"latitude\":" + location.latitude()
+                    + ",\"longitude\":" + location.longitude() + "}").collect(Collectors.joining(",", "[", "]"));
+            List<RouteGeometryLoader.Coordinate> points = simulated
+                    ? illustrativeCurve(path.get(0), path.get(path.size() - 1)) : routePoints(path);
+            String pointsJson = points.stream().map(point -> "[" + point.latitude() + "," + point.longitude() + "]")
                     .collect(Collectors.joining(",", "[", "]"));
             sendJson(exchange, 200, "{\"distanceMetres\":" + route.totalDistanceMetres()
-                    + ",\"locations\":" + pathJson + ",\"geometry\":" + pointsJson + "}");
+                    + ",\"locations\":" + pathJson + ",\"geometry\":" + pointsJson
+                    + ",\"simulated\":" + simulated + ",\"gpsStart\":" + gpsStart
+                    + ",\"notice\":" + quote(simulated ? "SIMULATION ONLY — not a verified pedestrian route or reliable walking distance." : "Verified campus graph route.") + "}");
         } catch (IllegalArgumentException exception) {
-            sendJson(exchange, 400, "{\"error\":" + quote(exception.getMessage()) + "}");
+            sendJson(exchange, 400, "{\"error\":" + quote(exception.getMessage() == null ? "Invalid location or GPS coordinates." : exception.getMessage()) + "}");
         }
+    }
+
+    private gh.ucc.smartroute.model.Route simulatedShortestPath(Location origin, Location destination) {
+        WeightedGraph demo = new WeightedGraph();
+        List<Location> points = new java.util.ArrayList<>(graph.getLocations());
+        if (points.stream().noneMatch(location -> location.id().equals(origin.id()))) points.add(origin);
+        points.forEach(demo::addLocation);
+        for (int i = 0; i < points.size(); i++) for (int j = i + 1; j < points.size(); j++) {
+            Location a = points.get(i), b = points.get(j);
+            demo.addConnection(a.id(), b.id(), haversineMetres(a, b) * 1.2);
+        }
+        return demo.shortestPath(origin.id(), destination.id()).orElseThrow();
+    }
+
+    private static double haversineMetres(Location a, Location b) {
+        double radius = 6_371_000.0, lat1 = Math.toRadians(a.latitude()), lat2 = Math.toRadians(b.latitude());
+        double dLat = lat2 - lat1, dLon = Math.toRadians(b.longitude() - a.longitude());
+        double h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 2 * radius * Math.asin(Math.sqrt(h));
+    }
+
+    private static List<RouteGeometryLoader.Coordinate> illustrativeCurve(Location a, Location b) {
+        double dx = b.longitude() - a.longitude(), dy = b.latitude() - a.latitude();
+        double length = Math.sqrt(dx * dx + dy * dy), bend = Math.min(0.00022, length * 0.12);
+        double controlLat = (a.latitude() + b.latitude()) / 2 - dx / Math.max(length, 1e-9) * bend;
+        double controlLon = (a.longitude() + b.longitude()) / 2 + dy / Math.max(length, 1e-9) * bend;
+        java.util.ArrayList<RouteGeometryLoader.Coordinate> points = new java.util.ArrayList<>();
+        for (int i = 0; i <= 24; i++) {
+            double t = i / 24.0, u = 1 - t;
+            points.add(new RouteGeometryLoader.Coordinate(u*u*a.latitude()+2*u*t*controlLat+t*t*b.latitude(), u*u*a.longitude()+2*u*t*controlLon+t*t*b.longitude()));
+        }
+        return points;
     }
 
     private List<RouteGeometryLoader.Coordinate> routePoints(List<Location> path) {
