@@ -17,6 +17,23 @@ The other coordinates are approximate demonstration placements arranged to creat
 
 **This improves the route geometry but does not make the campus dataset verified.** The demonstration coordinates can snap to nearby mapped paths, and that snap may not correspond to a building entrance or the route a UCC student should take. The app must continue to warn that the campus points and Dijkstra graph weights are illustrative. The public Valhalla demo service is rate-limited and is suitable for development/presentation testing, not guaranteed production hosting.
 
+
+## First Northern Campus map-reference update (November 2026)
+
+The following five entries have been replaced with publicly published map-feature coordinates. These are **reference points**, not surveyed pedestrian entrances. Their status is therefore provisional, and the team must confirm each point on site before presenting it as a usable navigation endpoint.
+
+| Location | Latitude | Longitude | Source / evidence |
+|---|---:|---:|---|
+| Sam Jonah Library | 5.116560 | -1.290930 | OpenStreetMap building feature, way 441638613 |
+| LLT | 5.117040 | -1.291420 | OpenStreetMap building feature, way 441635375 |
+| SWLT | 5.117820 | -1.298330 | OpenStreetMap mapped school point, node 11969561269 |
+| NLT | 5.122110 | -1.295780 | OpenStreetMap building feature, way 956538226 |
+| Science Market | 5.115120 | -1.292610 | Overture Maps place record; published confidence 0.68 |
+
+Source URLs and per-location caveats are recorded in `src/main/resources/data/location_sources.csv`. The map-feature coordinate may represent a building centroid or mapped feature point; it must not be described as a door, entrance, or exact point where a student should stand. In particular, the SWLT and NLT records should be visually checked against the campus before field use.
+
+The remaining 35 location coordinates are still illustrative. The 75 edges in `connections.csv` also remain invented demonstration weights, not surveyed walking links. The pedestrian router now routes directly between the two selected coordinates and checks the returned geometry's endpoint offsets; it does not use those unverified graph edges to force real walking directions.
+
 ## Areas represented
 
 - Northern / New Site: Sam Jonah Library, Science Market, lecture theatres, academic buildings, halls, gardens, worship facilities and student services.
