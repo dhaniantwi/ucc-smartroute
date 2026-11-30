@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102d4f">
+  <meta name="description" content="UCC SmartRoute helps students navigate the University of Cape Coast campus.">
+  <title>UCC SmartRoute | Campus Navigation</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="UCC SmartRoute home">
+      <span class="brand-mark">UCC</span>
+      <span><strong>SmartRoute</strong><small>UNIVERSITY OF CAPE COAST</small></span>
+    </a>
+    <div class="topbar-right"><span class="live-dot"></span><span>Campus navigation</span></div>
+  </header>
+
+  <main class="workspace">
+    <aside class="sidebar">
+      <section class="welcome">
+        <p class="eyebrow">YOUR CAMPUS, EASIER TO EXPLORE</p>
+        <h1>Find your way<br>around <span>UCC.</span></h1>
+        <p class="muted">Choose where you're starting and where you want to go. SmartRoute will find the shortest available walking route.</p>
+      </section>
+
+      <section class="panel planner">
+        <div class="panel-heading"><span class="step-icon">01</span><div><h2>Plan your journey</h2><p>Set your starting point and destination.</p></div></div>
+        <label for="from">STARTING POINT</label>
+        <select id="from"><option value="">Loading campus locations…</option></select>
+        <div class="swap-row"><span class="route-rail"></span><button id="swap" class="text-button" type="button">↕ Swap locations</button></div>
+        <label for="to">DESTINATION</label>
+        <select id="to"><option value="">Choose a destination</option></select>
+        <button id="find-route" class="primary-button" type="button">Find shortest route <span>→</span></button>
+        <p id="form-error" class="form-error" role="alert"></p>
+      </section>
+
+      <section class="panel route-panel">
+        <div class="panel-heading"><span class="step-icon">02</span><div><h2>Your route</h2><p>Distance and places along the way.</p></div></div>
+        <div id="route-empty" class="empty-state"><span class="empty-icon">⌖</span><p>Your directions will appear here when a route is available.</p></div>
+        <div id="route-result" class="hidden">
+          <div class="distance-card"><strong id="distance">—</strong><span>ESTIMATED WALKING DISTANCE</span></div>
+          <ol id="route-steps" class="route-steps"></ol>
+          <p id="geometry-note" class="fine-print"></p>
+        </div>
+      </section>
+
+      <section class="panel algorithm-panel">
+        <div class="panel-heading"><span class="step-icon">03</span><div><h2>Algorithm lab</h2><p>Explore the graph algorithms behind SmartRoute.</p></div></div>
+        <label for="algorithm-start">TRAVERSAL START</label>
+        <select id="algorithm-start"></select>
+        <div class="button-row">
+          <button id="run-bfs" class="secondary-button" type="button">Run BFS</button>
+          <button id="run-dfs" class="secondary-button" type="button">Run DFS</button>
+        </div>
+        <button id="run-demo" class="outline-button" type="button">Run illustrative algorithm demo</button>
+        <pre id="algorithm-output" class="algorithm-output">Choose BFS or DFS to inspect the current campus graph. The illustrative demo uses a separate sample graph.</pre>
+      </section>
+
+      <footer class="sidebar-footer">UCC SmartRoute · Group 28 Data Structures Project</footer>
+    </aside>
+
+    <section class="map-section" aria-label="UCC campus map">
+      <div class="map-toolbar"><div><strong>University of Cape Coast</strong><span id="map-subtitle">Campus map · Select locations to plan a route</span></div><span class="map-tag">CAMPUS VIEW</span></div>
+      <div id="map"></div>
+      <div class="map-legend"><span><i class="legend-pin"></i> Campus locations</span><span><i class="legend-route"></i> Selected route</span></div>
+      <div id="map-notice" class="map-notice">Map data and walking connections are being verified by the project team.</div>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="/app.js"></script>
+</body>
+</html>
