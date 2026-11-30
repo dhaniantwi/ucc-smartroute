@@ -1,34 +1,70 @@
 # UCC SmartRoute — Group 28
 
-A Java desktop prototype demonstrating how a **weighted graph** can represent campus locations and pedestrian connections to support route finding at the University of Cape Coast.
+UCC SmartRoute is a campus navigation project for the University of Cape Coast. It demonstrates how a weighted graph and graph algorithms can support pedestrian route finding.
 
-## Current status
+The project now has two user interfaces powered by the same Java graph implementation:
+- **JavaFX desktop application** for local demonstration and development.
+- **Responsive browser application** served by a lightweight Java HTTP server and prepared for Docker-based deployment.
 
-The initial project foundation contains:
-- An adjacency-list weighted graph.
-- Dijkstra's shortest-path algorithm.
-- Breadth-first search (BFS) and depth-first search (DFS) traversal.
-- An **Algorithm demo** button that runs all three algorithms on a separate illustrative graph (not real campus routes).
-- A JavaFX desktop interface with an OpenStreetMap/Leaflet map.
-- A CSV-based campus data format.
-- JUnit tests using a separate, synthetic graph.
+## Features
 
-**Important data-integrity note:** the initial campus CSV contains a few map markers only. The pedestrian-edge file intentionally contains no connections yet. We will not invent walkways or distances. A route between campus places will become available only after the team verifies the pedestrian connection and its distance.
+- Campus-focused interactive map using Leaflet and OpenStreetMap.
+- Searchable starting point and destination selectors.
+- Dijkstra shortest-path calculation using verified graph-edge weights.
+- Route distance and ordered stop-by-stop directions.
+- GPS route geometry where reviewed track coordinates are available.
+- BFS and DFS traversal on the current campus graph.
+- Separate illustrative algorithm demonstration for classroom explanation.
+- Responsive browser layout for desktop and mobile screens.
+
+## Important campus-data integrity note
+
+The current campus CSV contains registered map markers only. The pedestrian-edge file intentionally contains no connections yet. Therefore, live route requests between different campus locations will report that no verified route is available until the team confirms the pedestrian walkway and its measured distance.
+
+Do not invent edges, distances, or GPS traces. The algorithm demonstration uses a separate synthetic sample graph and is clearly labelled as illustrative data only.
 
 ## Requirements
 
 - JDK 17 or newer
 - Maven 3.9+
-- Internet connection when displaying the Leaflet/OpenStreetMap map tiles
+- Internet access for OpenStreetMap map tiles and Leaflet assets
 
-## Run
+## Run the desktop application
 
 ```bash
 mvn clean test
 mvn javafx:run
 ```
 
-If your machine does not recognize `mvn`, install Maven or use the Maven Wrapper once it has been added.
+## Run the browser application locally
+
+Build the project, then start the embedded Java web server:
+
+```bash
+mvn clean package
+java --add-modules jdk.httpserver -cp target/ucc-smartroute-1.0.0.jar gh.ucc.smartroute.web.SmartRouteServer
+```
+
+Open `http://localhost:8080` in a browser. The server reads the same campus CSV data and calls the same Java `WeightedGraph`, Dijkstra, BFS and DFS implementations used by the desktop application.
+
+The browser API includes:
+- `GET /api/health`
+- `GET /api/locations`
+- `GET /api/route?from=LOCATION_ID&to=LOCATION_ID`
+- `GET /api/traversal?algorithm=bfs&start=LOCATION_ID`
+- `GET /api/traversal?algorithm=dfs&start=LOCATION_ID`
+- `GET /api/demo`
+
+## Deployment
+
+A Dockerfile and Render Blueprint are included:
+- Push the repository to GitHub.
+- In Render, create a new Blueprint deployment and select this repository.
+- Review the service settings and deploy.
+- Render builds the Java application into a container and starts the Java web server.
+- After deployment, verify the service health endpoint at `/api/health`.
+
+The service is configured to use Render's `PORT` environment variable. A deployment account and provider approval are required; adding these files prepares the project but does not itself publish the live site.
 
 ## Graph model
 
@@ -38,32 +74,28 @@ If your machine does not recognize `mvn`, install Maven or use the Maven Wrapper
 - **Shortest route:** Dijkstra's algorithm with a priority queue.
 - **Traversal demonstrations:** BFS and DFS.
 
-## Demonstrating the algorithms
-
-Launch the app and click **Algorithm demo** to see Dijkstra, BFS and DFS operating on a small illustrative weighted graph. The example is kept separate from the campus dataset so it cannot be mistaken for verified UCC walking routes. See `docs/PRESENTATION_CHEAT_SHEET.md` for a short demo sequence and likely lecturer questions.
-
 ## Field data collection
 
-The group should use the prepared field procedure before adding real campus data:
+Use the prepared field procedure before adding real campus data:
+- [Field Collection Guide](docs/FIELD_COLLECTION_GUIDE.md)
+- [Location Submission Template](docs/LOCATION_SUBMISSIONS_TEMPLATE.csv)
+- [Route Submission Template](docs/ROUTE_SUBMISSIONS_TEMPLATE.csv)
+- [Data Collection Notes](docs/DATA_COLLECTION.md)
+- [Data Sources and Verification](docs/DATA_SOURCES_AND_VERIFICATION.md)
 
-- [Field Collection Guide](docs/FIELD_COLLECTION_GUIDE.md) — instructions for recording entrance coordinates, walking GPS tracks, distances, restrictions, and evidence.
-- [Location Submission Template](docs/LOCATION_SUBMISSIONS_TEMPLATE.csv) — register for observed campus locations.
-- [Route Submission Template](docs/ROUTE_SUBMISSIONS_TEMPLATE.csv) — register for measured pedestrian segments.
-- [Data Collection Notes](docs/DATA_COLLECTION.md) — project data rules.
-- [Data Sources and Verification](docs/DATA_SOURCES_AND_VERIFICATION.md) — research leads and evidence standards.
-
-Submissions begin as pending. Only independently reviewed, verified records may be imported into the live application CSV files.
+Only independently reviewed, verified records may be imported into the live application CSV files. Original GPS tracks and evidence photos should be retained with the project documentation.
 
 ## Data files
 
 - `src/main/resources/data/locations.csv` — campus map markers.
-- `src/main/resources/data/connections.csv` — verified pedestrian connections; currently header-only.
+- `src/main/resources/data/connections.csv` — verified pedestrian connections.
+- `src/main/resources/data/route_geometry.csv` — intermediate GPS points for verified graph connections.
 
-CSV connection format:
+Connection CSV format: `from_id,to_id,distance_m`
 
-`from_id,to_id,distance_m`
+Route geometry CSV format: `from_id,to_id,sequence,latitude,longitude`
 
-Each connection is treated as bidirectional by the loader. Add only connections the team has checked on the ground or against a reliable campus map, and record the evidence in the project report.
+Each graph connection is currently treated as bidirectional. Do not import one-way or restricted links until the graph model explicitly supports them.
 
 ## Team contribution workflow
 
@@ -76,7 +108,7 @@ Each connection is treated as bidirectional by the loader. Add only connections 
 Suggested workstreams for the 10-person team:
 - Members 1–2: graph model and data structures.
 - Members 3–4: shortest-path and traversal algorithms.
-- Members 5–6: JavaFX interface and map.
+- Members 5–6: JavaFX and browser interfaces.
 - Members 7–8: campus data collection and integration.
 - Members 9–10: testing, documentation and presentation.
 
@@ -86,4 +118,4 @@ Map display uses Leaflet and OpenStreetMap tiles. OpenStreetMap data is © OpenS
 
 ## Academic note
 
-This is a student learning project. The algorithms are implemented in this repository for demonstration and should be understood and explained by the group.
+The graph algorithms are implemented in Java for this project and are used by both interfaces. Team members should understand the graph representation, edge weights, Dijkstra's priority queue, BFS queue, and DFS stack well enough to explain and demonstrate them.
