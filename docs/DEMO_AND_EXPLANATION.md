@@ -62,7 +62,8 @@ The location verification register in `docs/LOCATION_VERIFICATION.csv` records p
 4. Select a starting point and destination.
 5. Click **Find shortest route**. With no verified campus edges yet, the app should explain that no verified pedestrian route is available. This is intentional, not a software failure.
 6. Click **Show BFS** and **Show DFS**. Explain that traversal only visits locations connected by graph edges. With the live campus edge file still empty, each traversal currently visits only its starting vertex.
-7. Explain that the graph algorithms are separately tested on a small synthetic graph so that their correctness can be demonstrated before real campus connections are added.
+7. Click **Algorithm demo** to run Dijkstra, BFS and DFS on a separate illustrative sample graph. The report is clearly labelled as sample data only; it does not add invented paths to the UCC map or campus dataset.
+8. Explain that the graph algorithms are also covered by automated tests.
 
 ## 6. Test coverage
 
@@ -74,6 +75,7 @@ The automated tests cover:
 - Bidirectional connections.
 - Rejecting invalid edge distances.
 - Loading the campus CSV data and checking that unverified connections have not been added.
+- Generating the separate illustrative algorithm demonstration and checking that it is labelled as sample data.
 
 ## 7. Current limitations and next development steps
 
