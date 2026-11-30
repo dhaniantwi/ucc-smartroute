@@ -137,12 +137,10 @@ public class App extends Application {
         Button swapButton = new Button("↕  Swap locations");
         swapButton.setStyle(SECONDARY_BUTTON);
         swapButton.setOnAction(e -> {
-            Location current = startPicker.getValue();
-            startPicker.setValue(destinationPicker.getValue());
+            Location current = resolveLocation(startPicker);
+            Location destination = resolveLocation(destinationPicker);
+            startPicker.setValue(destination);
             destinationPicker.setValue(current);
-            String startText = startPicker.getEditor().getText();
-            startPicker.getEditor().setText(destinationPicker.getEditor().getText());
-            destinationPicker.getEditor().setText(startText);
         });
         Button findButton = new Button("Find shortest route  →");
         findButton.setMaxWidth(Double.MAX_VALUE);
