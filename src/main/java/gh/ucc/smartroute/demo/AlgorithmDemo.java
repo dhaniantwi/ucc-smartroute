@@ -19,12 +19,12 @@ public final class AlgorithmDemo {
         example.addLocation(new Location("lecture", "Example Lecture Block", 0, 0));
         example.addLocation(new Location("centre", "Example Student Centre", 0, 0));
 
-        // Insert the lecture connection first so BFS and DFS visibly differ.
+        // Neighbour insertion order makes the BFS and DFS traversal orders visibly different.
         example.addConnection("gate", "lecture", 300);
         example.addConnection("gate", "library", 120);
+        example.addConnection("lecture", "centre", 80);
         example.addConnection("library", "lecture", 100);
         example.addConnection("library", "centre", 350);
-        example.addConnection("lecture", "centre", 80);
 
         var route = example.shortestPath("gate", "centre").orElseThrow();
         String shortestPath = route.locations().stream()
