@@ -8,6 +8,7 @@ The initial project foundation contains:
 - An adjacency-list weighted graph.
 - Dijkstra's shortest-path algorithm.
 - Breadth-first search (BFS) and depth-first search (DFS) traversal.
+- An **Algorithm demo** button that runs all three algorithms on a separate illustrative graph (not real campus routes).
 - A JavaFX desktop interface with an OpenStreetMap/Leaflet map.
 - A CSV-based campus data format.
 - JUnit tests using a separate, synthetic graph.
@@ -36,6 +37,10 @@ If your machine does not recognize `mvn`, install Maven or use the Maven Wrapper
 - **Representation:** adjacency list, suitable for a sparse campus network.
 - **Shortest route:** Dijkstra's algorithm with a priority queue.
 - **Traversal demonstrations:** BFS and DFS.
+
+## Demonstrating the algorithms
+
+Launch the app and click **Algorithm demo** to see Dijkstra, BFS and DFS operating on a small illustrative weighted graph. The example is kept separate from the campus dataset so it cannot be mistaken for verified UCC walking routes. See `docs/PRESENTATION_CHEAT_SHEET.md` for a short demo sequence and likely lecturer questions.
 
 ## Data files
 
