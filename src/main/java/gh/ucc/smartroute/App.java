@@ -1,6 +1,7 @@
 package gh.ucc.smartroute;
 
 import gh.ucc.smartroute.data.CampusDataLoader;
+import gh.ucc.smartroute.data.RouteGeometryLoader;
 import gh.ucc.smartroute.demo.AlgorithmDemo;
 import gh.ucc.smartroute.graph.WeightedGraph;
 import gh.ucc.smartroute.model.Location;
@@ -16,11 +17,14 @@ import javafx.stage.Stage;
 import javafx.util.StringConverter;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class App extends Application {
     private WeightedGraph graph;
+    private Map<String, List<RouteGeometryLoader.Coordinate>> routeGeometry;
     private WebView mapView;
     private Label status;
 
@@ -28,6 +32,7 @@ public class App extends Application {
     public void start(Stage stage) {
         try {
             graph = CampusDataLoader.loadFromResources();
+            routeGeometry = RouteGeometryLoader.loadFromResources(graph);
         } catch (IOException exception) {
             showStartupError(exception);
             return;
@@ -87,12 +92,8 @@ public class App extends Application {
         stage.setScene(new Scene(root, 1200, 760));
         stage.show();
 
-        // Refresh Leaflet after JavaFX has completed the WebView's first layout
-        // and whenever the embedded browser area is resized.
-        mapView.widthProperty().addListener((obs, oldWidth, newWidth) ->
-                refreshMapSize());
-        mapView.heightProperty().addListener((obs, oldHeight, newHeight) ->
-                refreshMapSize());
+        mapView.widthProperty().addListener((obs, oldWidth, newWidth) -> refreshMapSize());
+        mapView.heightProperty().addListener((obs, oldHeight, newHeight) -> refreshMapSize());
         Platform.runLater(this::refreshMapSize);
     }
 
@@ -140,13 +141,32 @@ public class App extends Application {
         }
 
         List<Location> path = route.get().locations();
-        String points = path.stream()
-                .map(location -> String.format("[%s,%s]", location.latitude(), location.longitude()))
+        List<RouteGeometryLoader.Coordinate> points = new ArrayList<>();
+        points.add(new RouteGeometryLoader.Coordinate(path.get(0).latitude(), path.get(0).longitude()));
+        int detailedSegments = 0;
+        for (int i = 0; i < path.size() - 1; i++) {
+            Location from = path.get(i);
+            Location to = path.get(i + 1);
+            List<RouteGeometryLoader.Coordinate> segment =
+                    routeGeometry.get(RouteGeometryLoader.key(from.id(), to.id()));
+            if (segment != null && !segment.isEmpty()) {
+                points.addAll(segment);
+                detailedSegments++;
+            }
+            points.add(new RouteGeometryLoader.Coordinate(to.latitude(), to.longitude()));
+        }
+
+        String coordinates = points.stream()
+                .map(point -> String.format("[%s,%s]", point.latitude(), point.longitude()))
                 .collect(Collectors.joining(","));
-        mapView.getEngine().executeScript("drawRoute([" + points + "])");
+        mapView.getEngine().executeScript("drawRoute([" + coordinates + "])");
+
         String names = path.stream().map(Location::name).collect(Collectors.joining(" → "));
-        status.setText(String.format("Shortest verified route: %s | Total distance: %.0f m",
-                names, route.get().totalDistanceMetres()));
+        String geometryNote = detailedSegments == path.size() - 1
+                ? "GPS walkway geometry shown."
+                : "Some segments use straight-line display until GPS geometry is supplied.";
+        status.setText(String.format("Shortest verified route: %s | Total distance: %.0f m | %s",
+                names, route.get().totalDistanceMetres(), geometryNote));
     }
 
     private void showTraversal(Location start, boolean breadthFirst) {
