@@ -70,7 +70,7 @@ function showRouteDetails(data) {
     li.innerHTML = '<span class="step-dot"></span><span><span class="route-step-name">'+escapeHtml(location.name)+'</span><span class="route-step-kind">'+kind+'</span></span>';
     list.appendChild(li);
   });
-  byId("geometry-note").textContent = "Route follows verified GPS geometry where available. Any segment without collected geometry is displayed as a straight connector.";
+  byId("geometry-note").textContent = data.simulated ? "DEMO SIMULATION — the route shape and distance are synthetic, not verified UCC pedestrian directions." : "Verified campus graph route.";
 }
 function clearRouteDetails() {
   clearRoute();
@@ -98,18 +98,27 @@ async function loadLocations() {
 }
 async function findRoute() {
   setError("");
+  const gpsMode = byId("journey-mode-gps").checked;
   const from = selectedLocationId(fromSelect), to = selectedLocationId(toSelect);
-  if (!from || !to) { setError("Please choose both a starting point and a destination."); return; }
-  if (from === to) { setError("Your starting point and destination are the same."); return; }
+  if (!to) { setError("Please choose a destination."); return; }
+  if (!gpsMode && !from) { setError("Please choose a starting point."); return; }
+  if (!gpsMode && from === to) { setError("Your starting point and destination are the same."); return; }
   const button = byId("find-route");
   button.disabled = true; button.textContent = "Finding route…";
   try {
-    const response = await fetch("/api/route?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to));
+    let routeUrl = "/api/route?to="+encodeURIComponent(to);
+    if (gpsMode) {
+      if (!navigator.geolocation) throw new Error("This browser does not support GPS location.");
+      const position = await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:10000}));
+      routeUrl += "&lat="+encodeURIComponent(position.coords.latitude)+"&lon="+encodeURIComponent(position.coords.longitude);
+      setNotice("GPS position acquired. Calculating the route…");
+    } else routeUrl += "&from="+encodeURIComponent(from);
+    const response = await fetch(routeUrl);
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "No route could be calculated.");
     drawRoute(data.geometry);
     showRouteDetails(data);
-    setNotice("Shortest route calculated using Dijkstra's algorithm on the campus weighted graph.");
+    setNotice(data.simulated ? "SIMULATION ONLY — not for real-world navigation." : "Shortest verified route calculated using Dijkstra's algorithm.");
   } catch (error) {
     clearRouteDetails();
     setError(error.message);
@@ -139,6 +148,7 @@ async function runDemo() {
   } catch (error) { byId("algorithm-output").textContent = error.message; }
 }
 byId("find-route").addEventListener("click",findRoute);
+byId("journey-mode-gps").addEventListener("change",()=>{ byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked); });
 byId("swap").addEventListener("click",()=>{
   const value=fromSelect.value; fromSelect.value=toSelect.value; toSelect.value=value;
 });
