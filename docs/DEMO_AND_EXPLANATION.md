@@ -81,6 +81,7 @@ Current prototype limitations:
 - The campus dataset is not yet complete.
 - Some map coordinates are third-party place references and still need entrance-level verification.
 - The pedestrian connections file is intentionally empty.
+- Each current graph edge stores only a distance, not the detailed GPS geometry of the walkway. If edges are added, the current map draws straight segments between location markers; those segments may not follow bends in the actual footpath. A later enhancement should store intermediate path coordinates (or model path junctions as graph vertices) before presenting the line as a precise walking trail.
 - Consequently, real campus route drawing is not yet demonstrated by the live dataset.
 
 Next steps, in order:
