@@ -1,6 +1,7 @@
 package gh.ucc.smartroute;
 
 import gh.ucc.smartroute.data.CampusDataLoader;
+import gh.ucc.smartroute.demo.AlgorithmDemo;
 import gh.ucc.smartroute.graph.WeightedGraph;
 import gh.ucc.smartroute.model.Location;
 import javafx.application.Application;
@@ -59,13 +60,20 @@ public class App extends Application {
         Button dfsButton = new Button("Show DFS");
         dfsButton.setOnAction(event -> showTraversal(startBox.getValue(), false));
 
+        Button demoButton = new Button("Algorithm demo");
+        demoButton.setTooltip(new Tooltip("Run Dijkstra, BFS and DFS on a separate illustrative sample graph"));
+        demoButton.setOnAction(event -> {
+            mapView.getEngine().executeScript("clearRoute()");
+            status.setText(AlgorithmDemo.createReport());
+        });
+
         status = new Label("Campus markers loaded. Pedestrian connections still need verification.");
         status.setWrapText(true);
 
         HBox controls = new HBox(10,
                 new Label("From:"), startBox,
                 new Label("To:"), endBox,
-                routeButton, bfsButton, dfsButton);
+                routeButton, bfsButton, dfsButton, demoButton);
         controls.setPadding(new Insets(12));
         controls.setStyle("-fx-background-color: #f4f7fb;");
 
