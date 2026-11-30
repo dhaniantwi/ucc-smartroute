@@ -152,7 +152,9 @@ async function runDemo() {
   } catch (error) { byId("algorithm-output").textContent = error.message; }
 }
 byId("find-route").addEventListener("click",findRoute);
-byId("journey-mode-gps").addEventListener("change",()=>{ byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked); });
+const updateJourneyMode = () => byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked);
+byId("journey-mode-gps").addEventListener("change",updateJourneyMode);
+byId("journey-mode-manual").addEventListener("change",updateJourneyMode);
 byId("swap").addEventListener("click",()=>{
   const value=fromSelect.value; fromSelect.value=toSelect.value; toSelect.value=value;
 });
