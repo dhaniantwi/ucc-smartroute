@@ -65,7 +65,7 @@ function drawRoute(points, gpsStartLocation) {
 function showRouteDetails(data) {
   byId("route-empty").classList.add("hidden");
   byId("route-result").classList.remove("hidden");
-  byId("distance").textContent = Math.round(data.distanceMetres) + " m";
+  byId("distance").textContent = Math.round(data.distanceMetres) + " m";\n  byId("distance-label").textContent = data.simulated ? "SIMULATED DISTANCE — NOT VERIFIED" : "VERIFIED ROUTE DISTANCE";
   const list = byId("route-steps");
   list.innerHTML = "";
   data.locations.forEach((location,index) => {
