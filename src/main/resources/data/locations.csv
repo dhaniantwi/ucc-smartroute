@@ -1,4 +1,41 @@
 id,name,latitude,longitude
-llt,LLT,5.11704,-1.29142
-new-exam-centre,New Examination Centre,5.12069,-1.29379
-old-library-parking,Old Library Parking Lot,5.10445,-1.28393
+llt,Large Lecture Theatre (LLT),5.117040,-1.291420
+sam-jonah-library,Sam Jonah Library,5.118250,-1.291680
+science-market,Science Market,5.118250,-1.291260
+science-building-complex,Science Building Complex,5.118250,-1.290840
+sk-adjepong-lt,S.K. Adjepong Lecture Theatre,5.118250,-1.290420
+swlt,Sandwich Lecture Theatre (SWLT),5.118590,-1.292100
+new-lecture-theatre,New Lecture Theatre (NLT),5.118590,-1.291680
+g-block,G Block,5.118590,-1.291260
+calc,C.A. Ackah Lecture Theatre (CALC),5.118590,-1.290840
+auditorium-900,Auditorium 900,5.118590,-1.290420
+school-of-business,School of Business,5.118930,-1.292100
+code,College of Distance Education (CODE),5.118930,-1.291680
+new-exam-centre,New Examination Centre,5.120690,-1.293790
+new-central-admin,New Central Administration Block,5.118930,-1.290840
+sasakawa,Sasakawa Building,5.118930,-1.290420
+science-annex,Science Annex Building,5.119270,-1.292100
+science-gardens,Science Gardens,5.119270,-1.291680
+congregational-grounds,Congregational Grounds,5.119270,-1.291260
+it-centre,IT Centre,5.119270,-1.290840
+institute-of-education,Institute of Education,5.119270,-1.290420
+mis-office,Management Information Systems (MIS),5.119610,-1.292100
+cafe-rooftop,Café Rooftop (CRT),5.119610,-1.291680
+amissah-arthur-language-centre,Amissah-Arthur Language Centre,5.119610,-1.291260
+ucc-church,University Interdenominational Church,5.119610,-1.290840
+ucc-mosque,University Mosque,5.119610,-1.290420
+casley-hayford-hall,Casley Hayford Hall (Casford),5.119950,-1.292100
+kwame-nkrumah-hall,Kwame Nkrumah Hall,5.119950,-1.291680
+valco-hall,Valco Hall,5.119950,-1.291260
+old-library-parking,Old Library Parking Lot,5.104450,-1.283930
+university-hospital,UCC University Hospital,5.105200,-1.283080
+old-administration,Old Administration Block,5.105200,-1.282660
+adehye-hall,Adehye Hall,5.105200,-1.282240
+atlantic-hall,Atlantic Hall,5.105540,-1.283500
+oguaa-hall,Oguaa Hall,5.105540,-1.283080
+old-library,Old Library (Southern Campus),5.105540,-1.282660
+assembly-hall,Old Site Assembly Hall,5.105540,-1.282240
+sports-complex,UCC Sports Complex,5.105880,-1.283500
+university-press,University Press,5.105880,-1.283080
+university-basic-school,University Basic School,5.105880,-1.282660
+east-gate-old-site,East Gate (Old Site approach),5.105880,-1.282240
