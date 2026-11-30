@@ -1,5 +1,9 @@
 # Campus data collection and verification
 
+## Additional research leads
+
+See [`DATA_SOURCES_AND_VERIFICATION.md`](DATA_SOURCES_AND_VERIFICATION.md) for UCC-specific sources that can support location and pedestrian-network verification, including the 2026 UCC YouthMappers field-mapping activity.
+
 ## Why this matters
 
 A graph route is only as trustworthy as its edges. A marker coordinate identifies a place; it does not prove that two places are joined by a pedestrian walkway. SmartRoute therefore keeps map markers separate from verified walking connections.
