@@ -8,36 +8,47 @@ This 40-location dataset is a presentation/demo dataset for Group 28. It gives t
 
 **This is not a verified navigation dataset.** The names are drawn from publicly available UCC material and campus landmark references, but this does not mean every location name, current building status, entrance, or map position has been field-verified.
 
-Only the three original coordinates already present in the project were retained unchanged:
+The three original coordinates retained unchanged from the earlier project dataset are:
 - Large Lecture Theatre (LLT)
 - New Examination Centre
 - Old Library Parking Lot
 
-The other coordinates are approximate demonstration placements arranged to create a readable campus-style map. The 75 weighted connections are a logical illustrative graph, not measured pedestrian paths or distances. Dijkstra uses these demonstration weights to choose an ordered sequence of campus points. The browser server then asks the Valhalla pedestrian router (using OpenStreetMap data) for a walkable map shape through those points. If the public routing service cannot find a pedestrian route, SmartRoute reports that failure and draws no fabricated straight line.
+The remaining locations were initially assigned approximate demonstration placements. A first and second map-reference pass have now replaced 13 locations with publicly published OSM or Overture feature coordinates. Those are reference points, not surveyed pedestrian entrances. The other 27 coordinates remain illustrative. The 75 weighted connections are still a logical illustrative graph, not measured pedestrian paths or distances.
 
-**This improves the route geometry but does not make the campus dataset verified.** The demonstration coordinates can snap to nearby mapped paths, and that snap may not correspond to a building entrance or the route a UCC student should take. The app must continue to warn that the campus points and Dijkstra graph weights are illustrative. The public Valhalla demo service is rate-limited and is suitable for development/presentation testing, not guaranteed production hosting.
+The browser's pedestrian router uses OpenStreetMap-based Valhalla geometry. In the current main-branch implementation, Dijkstra's ordered demonstration waypoints are still passed into the router. A separate open pull request proposes routing directly between the two selected endpoints, validating endpoint offsets, and keeping the graph algorithm demonstration separate. Until that routing change is merged and tested with the updated data, do not describe the displayed routes as verified campus directions.
 
+**A mapped feature point is not a building entrance.** A route may fail, snap to an unsuitable path, or stop away from the place a student would actually enter. The public Valhalla demo service is rate-limited and is suitable for development/presentation testing, not guaranteed production hosting.
 
-## First Northern Campus map-reference update (November 2026)
+## Map-reference updates (November 2026)
 
-The following five entries have been replaced with publicly published map-feature coordinates. These are **reference points**, not surveyed pedestrian entrances. Their status is therefore provisional, and the team must confirm each point on site before presenting it as a usable navigation endpoint.
+The following 13 locations now use published map-feature/place coordinates. Every entry remains **provisional** and must be checked against the campus and the actual pedestrian entrance before it is used as a real navigation endpoint.
 
 | Location | Latitude | Longitude | Source / evidence |
 |---|---:|---:|---|
-| Sam Jonah Library | 5.116560 | -1.290930 | OpenStreetMap building feature, way 441638613 |
-| LLT | 5.117040 | -1.291420 | OpenStreetMap building feature, way 441635375 |
-| SWLT | 5.117820 | -1.298330 | OpenStreetMap mapped school point, node 11969561269 |
-| NLT | 5.122110 | -1.295780 | OpenStreetMap building feature, way 956538226 |
+| Sam Jonah Library | 5.116560 | -1.290930 | OSM building feature, way 441638613 |
+| LLT | 5.117040 | -1.291420 | OSM building feature, way 441635375 |
 | Science Market | 5.115120 | -1.292610 | Overture Maps place record; published confidence 0.68 |
+| SWLT | 5.117820 | -1.298330 | OSM mapped school point, node 11969561269 |
+| NLT | 5.122110 | -1.295780 | OSM building feature, way 956538226 |
+| CALC | 5.119520 | -1.292340 | OSM building feature, way 441629165 |
+| Auditorium 900 | 5.119430 | -1.292070 | OSM conference-centre point, node 12269841275 |
+| School of Business | 5.120810 | -1.294970 | OSM college point, node 11953683069 |
+| Science Gardens | 5.116780 | -1.294220 | Overture Maps place record; published confidence 0.65 |
+| Amissah-Arthur Language Centre | 5.119160 | -1.294800 | OSM building feature, way 442833346 |
+| Casely Hayford Hall (Casford) | 5.116700 | -1.284240 | OSM hostel point, node 4714336300 |
+| Kwame Nkrumah Hall | 5.116260 | -1.280570 | OSM hostel point, node 4714336297 |
+| Valco Hall | 5.115880 | -1.282500 | OSM hostel point, node 4714336298 |
 
-Source URLs and per-location caveats are recorded in `src/main/resources/data/location_sources.csv`. The map-feature coordinate may represent a building centroid or mapped feature point; it must not be described as a door, entrance, or exact point where a student should stand. In particular, the SWLT and NLT records should be visually checked against the campus before field use.
+Source URLs, coordinate types, statuses, and caveats are recorded in `src/main/resources/data/location_sources.csv`. OSM feature coordinates may represent a building feature or mapped point; they must not be described as doors, entrances, or exact standing positions. Overture confidence describes the source record's confidence that a place exists, not the accuracy of an entrance coordinate.
 
-The remaining 35 location coordinates are still illustrative. The 75 edges in `connections.csv` also remain invented demonstration weights, not surveyed walking links. The pedestrian router now routes directly between the two selected coordinates and checks the returned geometry's endpoint offsets; it does not use those unverified graph edges to force real walking directions.
+The remaining 27 coordinates are still illustrative. The 75 edges in `connections.csv` also remain invented demonstration weights, not surveyed walking links.
 
 ## Areas represented
 
 - Northern / New Site: Sam Jonah Library, Science Market, lecture theatres, academic buildings, halls, gardens, worship facilities and student services.
 - Southern / Old Site: University Hospital, halls, Old Library, Assembly Hall, Sports Complex, University Press and nearby facilities.
+
+The UCC campus overview identifies the Northern Campus/New Site near Kwaprow and Amamoma and lists Casley Hayford Hall, Kwame Nkrumah Hall, Valco Hall, the science complex, gardens and main library among its facilities. It identifies Central Administration, Adehye Hall, Atlantic Hall, Oguaa Hall and the University Hospital with the Southern/Old Site. The dataset still requires a site-by-site review.
 
 ## Replacing demo data with verified data
 
@@ -57,14 +68,16 @@ When the team collects field data:
 - UCC satellite libraries and their host buildings: https://library.ucc.edu.gh/Libraries
 - Publicly available UCC 2026–2027 prospectus listing campus landmarks and lecture theatres: https://www.scribd.com/document/1074555742/Ucc-Prospectus-2026-2027-Super-Od
 - UCC campus map reproduced in a UCC repository thesis appendix: https://ir.ucc.edu.gh/xmlui/bitstream/handle/123456789/11144/TWUMASI%202021.pdf?isAllowed=y&sequence=1#page=487
+- Mapcarta pages based on OpenStreetMap are listed individually in `src/main/resources/data/location_sources.csv`.
+- Science Market and Science Gardens Overture Maps records: https://exploreghanaguide.com/directory/training/cape-coast/science-market and https://exploreghanaguide.com/directory/event-venues/cape-coast/science-gardens
 
-Names and areas are subject to confirmation against current university information. The public sources do not establish the demonstration coordinates or edge weights.
-
+Names and areas are subject to confirmation against current university information. Public references do not establish the demonstration edge weights.
 
 ## Pedestrian route geometry implementation
 
 - Route geometry is requested from the public FOSSGIS Valhalla demo endpoint using the pedestrian costing profile and OpenStreetMap data.
-- Dijkstra still runs in the Java weighted graph and supplies the ordered demonstration waypoints.
+- The current main-branch implementation uses the weighted graph's ordered demonstration waypoints.
+- A separate open pull request proposes routing directly between selected endpoints, using a 35 m candidate radius and rejecting results when the returned geometry endpoints are more than 60 m from the selected points. It also proposes keeping BFS/DFS and the illustrative weighted graph in a separate algorithm lab.
 - The route response uses Valhalla's encoded polyline6 geometry and pedestrian maneuver instructions.
 - If the routing service cannot find a pedestrian route, the app reports the failure. There is deliberately no straight-line or decorative-curve fallback.
 - Public service documentation: https://valhalla.github.io/valhalla/start/introduction/ and https://valhalla.github.io/valhalla/api/route/api-reference/.
