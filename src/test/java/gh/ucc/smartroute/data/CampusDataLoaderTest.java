@@ -6,10 +6,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CampusDataLoaderTest {
     @Test
-    void loadsCampusReferenceMarkersWithoutInventingConnections() throws Exception {
+    void loadsFortyDemoLocationsAndConnectedDemonstrationNetwork() throws Exception {
         var graph = CampusDataLoader.loadFromResources();
 
-        assertEquals(3, graph.size());
-        assertTrue(graph.shortestPath("llt", "new-exam-centre").isEmpty());
+        assertEquals(40, graph.size());
+        assertEquals(40, graph.breadthFirstSearch("llt").size());
+        assertTrue(graph.shortestPath("llt", "new-exam-centre").isPresent());
+        assertTrue(graph.shortestPath("sam-jonah-library", "old-library-parking").isPresent());
     }
 }
