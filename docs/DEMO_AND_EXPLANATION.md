@@ -46,6 +46,15 @@ BFS explores a graph level by level. It uses a queue (first in, first out). It i
 
 DFS explores as far as possible along one branch before backtracking. This implementation uses a stack. It is useful for exploring the structure and connectivity of the graph.
 
+### What the illustrative demo should show
+
+The separate sample graph is deliberately arranged so BFS and DFS have visibly different traversal orders:
+- Dijkstra shortest path: Example Gate -> Example Library -> Example Lecture Block -> Example Student Centre (300 m).
+- BFS: Example Gate -> Example Lecture Block -> Example Library -> Example Student Centre.
+- DFS: Example Gate -> Example Lecture Block -> Example Student Centre -> Example Library.
+
+These are traversal orders for the illustrative graph only, not real UCC walking routes. The order depends on the order in which neighbours are stored in the adjacency list.
+
 ## 4. Important distinction: map markers versus graph connections
 
 A marker on the map is a vertex with a geographic coordinate. A marker does not automatically mean that a verified pedestrian path connects it to another marker.
@@ -75,7 +84,7 @@ The automated tests cover:
 - Bidirectional connections.
 - Rejecting invalid edge distances.
 - Loading the campus CSV data and checking that unverified connections have not been added.
-- Generating the separate illustrative algorithm demonstration and checking that it is labelled as sample data.
+- Generating the separate illustrative algorithm demonstration, checking its distinct traversal orders, and ensuring it is labelled as sample data.
 
 ## 7. Current limitations and next development steps
 
@@ -100,16 +109,16 @@ Next steps, in order:
 A campus is naturally represented as places connected by walkable paths. Graphs model both the places and their relationships.
 
 **Why use a weighted graph?**  
-Different paths have different lengths. The weight stores the distance so the system can compare route totals.
+Different paths have different lengths. The weight stores the distance so route totals can be compared.
 
 **Why Dijkstra?**  
 The project uses positive distance weights and needs the minimum-distance route. Dijkstra is designed for this problem.
 
 **Why use an adjacency list?**  
-A campus graph is sparse: a building connects to a few nearby places, not every place. An adjacency list stores only existing connections.
+A campus graph is sparse: a building connects to a few nearby places, not every building. An adjacency list stores only existing connections.
 
 **What is the difference between BFS and DFS?**  
-BFS uses a queue and explores level by level. DFS uses a stack and explores deeply before backtracking.
+BFS uses a queue and explores level by level. DFS uses a stack and explores deeply before backtracking. Their traversal order can differ based on graph structure and neighbour insertion order.
 
 **Does BFS find the shortest route?**  
 It finds a path with the fewest edges in an unweighted graph. It does not guarantee the minimum walking distance when edge weights differ.
