@@ -71,9 +71,11 @@ public final class SmartRouteServer {
             double longitude = gpsStart ? Double.parseDouble(query.get("lon")) : 0;
             Location origin = gpsStart ? new Location("current-gps", "Your current location", latitude, longitude) : graph.getLocation(from);
             if (origin.id().equals(destination.id())) { sendJson(exchange, 400, "{\"error\":\"Starting point and destination are the same.\"}"); return; }
-            var verified = gpsStart ? java.util.Optional.<gh.ucc.smartroute.model.Route>empty() : graph.shortestPath(from, to);
-            boolean simulated = verified.isEmpty();
-            var route = simulated ? simulatedShortestPath(origin, destination) : verified.orElseThrow();
+            boolean simulated = true;
+            var route = gpsStart
+                    ? simulatedShortestPath(origin, destination)
+                    : graph.shortestPath(from, to).orElseThrow(() ->
+                            new IllegalArgumentException("No connected demonstration route exists between these locations."));
             List<Location> path = route.locations();
             String pathJson = path.stream().map(location -> "{\"id\":" + quote(location.id())
                     + ",\"name\":" + quote(location.name()) + ",\"latitude\":" + location.latitude()
@@ -94,12 +96,20 @@ public final class SmartRouteServer {
     private gh.ucc.smartroute.model.Route simulatedShortestPath(Location origin, Location destination) {
         WeightedGraph demo = new WeightedGraph();
         List<Location> points = new java.util.ArrayList<>(graph.getLocations());
-        if (points.stream().noneMatch(location -> location.id().equals(origin.id()))) points.add(origin);
         points.forEach(demo::addLocation);
-        for (int i = 0; i < points.size(); i++) for (int j = i + 1; j < points.size(); j++) {
-            Location a = points.get(i), b = points.get(j);
-            demo.addConnection(a.id(), b.id(), haversineMetres(a, b) * 1.2);
+        for (Location location : points) {
+            for (WeightedGraph.Edge edge : graph.getNeighbours(location.id())) {
+                if (location.id().compareTo(edge.destinationId()) < 0) {
+                    demo.addConnection(location.id(), edge.destinationId(), edge.weight());
+                }
+            }
         }
+        demo.addLocation(origin);
+        points.stream()
+                .sorted(java.util.Comparator.comparingDouble(location -> haversineMetres(origin, location)))
+                .limit(4)
+                .forEach(location -> demo.addConnection(origin.id(), location.id(),
+                        Math.max(25.0, haversineMetres(origin, location) * 1.2)));
         return demo.shortestPath(origin.id(), destination.id()).orElseThrow();
     }
 
