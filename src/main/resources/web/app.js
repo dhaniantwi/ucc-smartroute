@@ -2,6 +2,7 @@ const byId = id => document.getElementById(id);
 const fromSelect = byId("from");
 const toSelect = byId("to");
 const algorithmStart = byId("algorithm-start");
+const locationOptions = byId("campus-location-options");
 let campusLocations = [];
 let routeLayer = null;
 let markerLayer = null;
@@ -14,14 +15,19 @@ function escapeHtml(value) {
 }
 function setNotice(message) { byId("map-notice").textContent = message; }
 function setError(message) { byId("form-error").textContent = message || ""; }
-function fillSelect(select, locations, placeholder) {
-  select.innerHTML = '<option value="">' + escapeHtml(placeholder) + '</option>';
+function fillLocations(locations) {
+  locationOptions.innerHTML = "";
   locations.forEach(location => {
     const option = document.createElement("option");
-    option.value = location.id;
-    option.textContent = location.name;
-    select.appendChild(option);
+    option.value = location.name;
+    locationOptions.appendChild(option);
   });
+}
+function selectedLocationId(input) {
+  const value = input.value.trim().toLowerCase();
+  const match = campusLocations.find(location =>
+    location.name.toLowerCase() === value || location.id.toLowerCase() === value);
+  return match ? match.id : "";
 }
 function initMap() {
   map = L.map("map", {zoomControl:true, minZoom:13, maxZoom:20, maxBoundsViscosity:.9, scrollWheelZoom:true})
@@ -76,13 +82,11 @@ async function loadLocations() {
     const response = await fetch("/api/locations");
     if (!response.ok) throw new Error("Could not load campus locations.");
     campusLocations = await response.json();
-    fillSelect(fromSelect,campusLocations,"Choose starting point");
-    fillSelect(toSelect,campusLocations,"Choose destination");
-    fillSelect(algorithmStart,campusLocations,"Choose traversal start");
+    fillLocations(campusLocations);
     if (campusLocations.length) {
-      fromSelect.selectedIndex = 1;
-      toSelect.selectedIndex = campusLocations.length > 1 ? campusLocations.length : 1;
-      algorithmStart.selectedIndex = 1;
+      fromSelect.value = campusLocations[0].name;
+      toSelect.value = campusLocations.length > 1 ? campusLocations[campusLocations.length-1].name : campusLocations[0].name;
+      algorithmStart.value = campusLocations[0].name;
     }
     showCampusLocations();
     setNotice("Campus markers loaded. Verified pedestrian connections are being collected.");
@@ -94,7 +98,7 @@ async function loadLocations() {
 }
 async function findRoute() {
   setError("");
-  const from = fromSelect.value, to = toSelect.value;
+  const from = selectedLocationId(fromSelect), to = selectedLocationId(toSelect);
   if (!from || !to) { setError("Please choose both a starting point and a destination."); return; }
   if (from === to) { setError("Your starting point and destination are the same."); return; }
   const button = byId("find-route");
@@ -115,7 +119,7 @@ async function findRoute() {
   }
 }
 async function runTraversal(algorithm) {
-  const start = algorithmStart.value;
+  const start = selectedLocationId(algorithmStart);
   if (!start) { byId("algorithm-output").textContent = "Choose a starting location first."; return; }
   try {
     const response = await fetch("/api/traversal?algorithm="+algorithm+"&start="+encodeURIComponent(start));
