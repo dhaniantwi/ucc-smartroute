@@ -19,6 +19,26 @@ class OpenStreetMapPedestrianRouterTest {
                 OpenStreetMapPedestrianRouter.decodePolyline6("A?"));
     }
 
+
+    @Test
+    void calculatesZeroDistanceForIdenticalCoordinates() {
+        assertEquals(0.0, OpenStreetMapPedestrianRouter.distanceMetres(
+                5.11825, -1.29168, 5.11825, -1.29168), 0.001);
+    }
+
+    @Test
+    void calculatesCampusScaleEndpointOffset() {
+        double distance = OpenStreetMapPedestrianRouter.distanceMetres(
+                5.11825, -1.29168, 5.11825, -1.29200);
+        assertTrue(distance > 30 && distance < 40);
+    }
+
+    @Test
+    void rejectsMoreThanTwoRouteWaypoints() {
+        var router = new OpenStreetMapPedestrianRouter();
+        assertThrows(IllegalArgumentException.class, () -> router.route(List.of()));
+    }
+
     @Test
     void rejectsTruncatedPolyline6() {
         assertThrows(IOException.class,

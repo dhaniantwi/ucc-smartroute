@@ -17,12 +17,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Requests pedestrian-only route geometry from the public Valhalla service,
- * which uses OpenStreetMap data. It never fabricates a straight-line fallback.
+ * Requests a direct pedestrian route between two selected locations using
+ * OpenStreetMap data. It rejects routes whose snapped geometry is too far
+ * from either selected point instead of drawing a misleading route.
  */
 public final class OpenStreetMapPedestrianRouter {
     private static final URI ROUTE_ENDPOINT =
             URI.create("https://valhalla1.openstreetmap.de/route");
+    private static final double MAX_ENDPOINT_OFFSET_METRES = 60.0;
+    private static final int SEARCH_RADIUS_METRES = 35;
 
     private final HttpClient http;
     private final ObjectMapper mapper;
@@ -38,8 +41,8 @@ public final class OpenStreetMapPedestrianRouter {
     }
 
     public PedestrianRoute route(List<Location> waypoints) throws IOException, InterruptedException {
-        if (waypoints == null || waypoints.size() < 2) {
-            throw new IllegalArgumentException("At least two route waypoints are required.");
+        if (waypoints == null || waypoints.size() != 2) {
+            throw new IllegalArgumentException("A pedestrian route requires exactly a start and destination.");
         }
 
         ObjectNode payload = mapper.createObjectNode();
@@ -49,10 +52,11 @@ public final class OpenStreetMapPedestrianRouter {
             ObjectNode location = locations.addObject();
             location.put("lat", point.latitude());
             location.put("lon", point.longitude());
-            location.put("type", (i == 0 || i == waypoints.size() - 1) ? "break" : "through");
-            // Keep snapping close to the supplied campus point; don't silently
-            // route from a distant road if the demonstration coordinate is poor.
-            location.put("street_radius", 100);
+            location.put("name", point.name());
+            location.put("type", "break");
+            // Valhalla's radius limits candidate-edge search. street_radius is
+            // only for matching a supplied street name; it does not limit snapping.
+            location.put("radius", SEARCH_RADIUS_METRES);
         }
         payload.put("costing", "pedestrian");
         payload.put("units", "kilometers");
@@ -116,8 +120,36 @@ public final class OpenStreetMapPedestrianRouter {
             throw new IOException("The pedestrian routing service returned incomplete route data.");
         }
 
+        Location startPoint = waypoints.get(0);
+        Location endPoint = waypoints.get(1);
+        RouteGeometryLoader.Coordinate first = geometry.get(0);
+        RouteGeometryLoader.Coordinate last = geometry.get(geometry.size() - 1);
+        double startOffset = distanceMetres(startPoint.latitude(), startPoint.longitude(),
+                first.latitude(), first.longitude());
+        double endOffset = distanceMetres(endPoint.latitude(), endPoint.longitude(),
+                last.latitude(), last.longitude());
+
+        if (startOffset > MAX_ENDPOINT_OFFSET_METRES || endOffset > MAX_ENDPOINT_OFFSET_METRES) {
+            throw new IOException(String.format(
+                    java.util.Locale.ROOT,
+                    "The mapped walking path is too far from the selected location(s) "
+                            + "(start %.0f m, destination %.0f m). The campus coordinates need verification; "
+                            + "no route has been drawn.",
+                    startOffset, endOffset));
+        }
+
         return new PedestrianRoute(geometry, kilometres * 1000.0,
-                durationSeconds, instructions);
+                durationSeconds, instructions, startOffset, endOffset);
+    }
+
+    static double distanceMetres(double lat1, double lon1, double lat2, double lon2) {
+        double radius = 6_371_000.0;
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 2 * radius * Math.asin(Math.sqrt(a));
     }
 
     static List<RouteGeometryLoader.Coordinate> decodePolyline6(String encoded) throws IOException {
@@ -165,7 +197,9 @@ public final class OpenStreetMapPedestrianRouter {
             List<RouteGeometryLoader.Coordinate> geometry,
             double distanceMetres,
             int durationSeconds,
-            List<String> instructions) {
+            List<String> instructions,
+            double startOffsetMetres,
+            double endOffsetMetres) {
         public PedestrianRoute {
             geometry = List.copyOf(geometry);
             instructions = List.copyOf(instructions);
