@@ -13,7 +13,7 @@ The three original coordinates retained unchanged from the earlier project datas
 - New Examination Centre
 - Old Library Parking Lot
 
-The remaining locations were initially assigned approximate demonstration placements. A first and second map-reference pass have now replaced 13 locations with publicly published OSM or Overture feature coordinates. Those are reference points, not surveyed pedestrian entrances. The other 27 coordinates remain illustrative. The 75 weighted connections are still a logical illustrative graph, not measured pedestrian paths or distances.
+The remaining locations were initially assigned approximate demonstration placements. Two map-reference passes have now replaced 18 locations with publicly published OSM or Overture feature/place coordinates. Those are reference points, not surveyed pedestrian entrances. The other 22 coordinates remain illustrative. The 75 weighted connections are still a logical illustrative graph, not measured pedestrian paths or distances.
 
 The browser's pedestrian router uses OpenStreetMap-based Valhalla geometry. In the current main-branch implementation, Dijkstra's ordered demonstration waypoints are still passed into the router. A separate open pull request proposes routing directly between the two selected endpoints, validating endpoint offsets, and keeping the graph algorithm demonstration separate. Until that routing change is merged and tested with the updated data, do not describe the displayed routes as verified campus directions.
 
@@ -38,17 +38,23 @@ The following 13 locations now use published map-feature/place coordinates. Ever
 | Casely Hayford Hall (Casford) | 5.116700 | -1.284240 | OSM hostel point, node 4714336300 |
 | Kwame Nkrumah Hall | 5.116260 | -1.280570 | OSM hostel point, node 4714336297 |
 | Valco Hall | 5.115880 | -1.282500 | OSM hostel point, node 4714336298 |
+| University Hospital | 5.105180 | -1.282840 | OSM hospital building feature, way 786198572 |
+| Adehye Hall | 5.105360 | -1.286190 | OSM hostel/building feature, way 422309522 |
+| Oguaa Hall | 5.104150 | -1.286370 | OSM building feature, way 441626764 |
+| UCC Sports Complex | 5.103560 | -1.282640 | OSM mapped park point, node 12169613793 |
+| University Press | 5.104730 | -1.284960 | OSM building feature for UCC Printing Press, way 528970217 |
+| Old Library Parking Lot | 5.104450 | -1.283930 | OSM parking point, node 5484515306 |
 
 Source URLs, coordinate types, statuses, and caveats are recorded in `src/main/resources/data/location_sources.csv`. OSM feature coordinates may represent a building feature or mapped point; they must not be described as doors, entrances, or exact standing positions. Overture confidence describes the source record's confidence that a place exists, not the accuracy of an entrance coordinate.
 
-The remaining 27 coordinates are still illustrative. The 75 edges in `connections.csv` also remain invented demonstration weights, not surveyed walking links.
+The remaining 22 coordinates are still illustrative. The 75 edges in `connections.csv` also remain invented demonstration weights, not surveyed walking links.
 
 ## Areas represented
 
 - Northern / New Site: Sam Jonah Library, Science Market, lecture theatres, academic buildings, halls, gardens, worship facilities and student services.
 - Southern / Old Site: University Hospital, halls, Old Library, Assembly Hall, Sports Complex, University Press and nearby facilities.
 
-The UCC campus overview identifies the Northern Campus/New Site near Kwaprow and Amamoma and lists Casley Hayford Hall, Kwame Nkrumah Hall, Valco Hall, the science complex, gardens and main library among its facilities. It identifies Central Administration, Adehye Hall, Atlantic Hall, Oguaa Hall and the University Hospital with the Southern/Old Site. The dataset still requires a site-by-site review.
+The UCC campus overview identifies the Northern Campus/New Site near Kwaprow and Amamoma and lists Casley Hayford Hall, Kwame Nkrumah Hall, Valco Hall, the science complex, gardens and main library among its facilities. It identifies Central Administration, Adehye Hall, Atlantic Hall, Oguaa Hall and the University Hospital with the Southern/Old Site. The dataset still requires a site-by-site review. Atlantic Hall, Old Library, Assembly Hall and Old Administration remain approximate because I did not find a sufficiently reliable matching coordinate record for them in this pass.
 
 ## Replacing demo data with verified data
 
