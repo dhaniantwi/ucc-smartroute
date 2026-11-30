@@ -83,22 +83,17 @@ public final class SmartRouteServer {
                 return;
             }
 
-            var graphRoute = gpsStart
-                    ? simulatedShortestPath(origin, destination)
-                    : graph.shortestPath(from, to).orElseThrow(() ->
-                            new IllegalArgumentException("No connected demonstration route exists between these locations."));
-            List<Location> path = graphRoute.locations();
-
-            // Dijkstra chooses ordered campus waypoints. Valhalla finds pedestrian
-            // geometry through those points using OpenStreetMap data.
-            // No invented straight-line fallback is used when routing fails.
+            // Real pedestrian navigation uses only the selected start and destination.
+            // The illustrative Dijkstra graph is kept separately for the algorithm lab;
+            // its unverified edges must never force real-world walking directions.
+            List<Location> path = List.of(origin, destination);
             OpenStreetMapPedestrianRouter.PedestrianRoute walkingRoute;
             try {
                 walkingRoute = pedestrianRouter.route(path);
             } catch (IOException exception) {
                 sendJson(exchange, 422, "{\"error\":" + quote(
-                        "No mapped pedestrian route was returned for these demonstration coordinates. "
-                                + "No straight-line route has been drawn. " + exception.getMessage()) + "}");
+                        "No trustworthy mapped pedestrian route was returned. "
+                                + "No line has been drawn. " + exception.getMessage()) + "}");
                 return;
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
@@ -119,40 +114,15 @@ public final class SmartRouteServer {
                     + ",\"durationSeconds\":" + walkingRoute.durationSeconds()
                     + ",\"locations\":" + pathJson + ",\"geometry\":" + pointsJson
                     + ",\"maneuvers\":" + instructionsJson
-                    + ",\"simulated\":true,\"gpsStart\":" + gpsStart
+                    + ",\"simulated\":false,\"gpsStart\":" + gpsStart
+                    + ",\"startOffsetMetres\":" + walkingRoute.startOffsetMetres()
+                    + ",\"endOffsetMetres\":" + walkingRoute.endOffsetMetres()
                     + ",\"provider\":\"OpenStreetMap pedestrian network\","
-                    + "\"notice\":" + quote("Pedestrian geometry is from OpenStreetMap. Campus location points and Dijkstra graph weights are still demonstration data; verify them before real-world use.") + "}");
+                    + "\"notice\":" + quote("Walking geometry is from OpenStreetMap and is checked against the selected endpoints. Campus coordinates are still demonstration data and must be verified before real-world use.") + "}");
         } catch (IllegalArgumentException exception) {
             sendJson(exchange, 400, "{\"error\":" + quote(exception.getMessage() == null
                     ? "Invalid location or GPS coordinates." : exception.getMessage()) + "}");
         }
-    }
-
-    private gh.ucc.smartroute.model.Route simulatedShortestPath(Location origin, Location destination) {
-        WeightedGraph demo = new WeightedGraph();
-        List<Location> points = new java.util.ArrayList<>(graph.getLocations());
-        points.forEach(demo::addLocation);
-        for (Location location : points) {
-            for (WeightedGraph.Edge edge : graph.getNeighbours(location.id())) {
-                if (location.id().compareTo(edge.destinationId()) < 0) {
-                    demo.addConnection(location.id(), edge.destinationId(), edge.weight());
-                }
-            }
-        }
-        demo.addLocation(origin);
-        points.stream()
-                .sorted(java.util.Comparator.comparingDouble(location -> haversineMetres(origin, location)))
-                .limit(4)
-                .forEach(location -> demo.addConnection(origin.id(), location.id(),
-                        Math.max(25.0, haversineMetres(origin, location) * 1.2)));
-        return demo.shortestPath(origin.id(), destination.id()).orElseThrow();
-    }
-
-    private static double haversineMetres(Location a, Location b) {
-        double radius = 6_371_000.0, lat1 = Math.toRadians(a.latitude()), lat2 = Math.toRadians(b.latitude());
-        double dLat = lat2 - lat1, dLon = Math.toRadians(b.longitude() - a.longitude());
-        double h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-        return 2 * radius * Math.asin(Math.sqrt(h));
     }
 
     private void traversal(HttpExchange exchange) throws IOException {
