@@ -15,9 +15,12 @@ We have also written automated tests for the graph operations and data loading. 
 3. Point out the From and To selectors.
 4. Click **Algorithm demo**. Explain that this is a separate sample graph, not real campus route data.
 5. Read the Dijkstra route and its total sample weight (300 m).
-6. Explain the BFS and DFS traversal orders.
-7. If asked, select two live campus markers and click **Find shortest route**. Explain that no route is returned because no pedestrian edges have yet been verified.
-8. Mention that `mvn clean test` runs the automated tests.
+6. Compare the traversal orders:
+   - BFS: Example Gate -> Example Lecture Block -> Example Library -> Example Student Centre.
+   - DFS: Example Gate -> Example Lecture Block -> Example Student Centre -> Example Library.
+7. Explain that BFS uses a queue and DFS uses a stack. Their different visiting orders make the distinction visible.
+8. If asked, select two live campus markers and click **Find shortest route**. Explain that no route is returned because no pedestrian edges have yet been verified.
+9. Mention that `mvn clean test` runs the automated tests.
 
 ## Essential definitions
 
@@ -56,10 +59,10 @@ BFS uses a queue and explores neighbours level by level. It finds the fewest-edg
 DFS uses a stack (or recursion) and explores one branch deeply before backtracking.
 
 **8. What is the difference between BFS and DFS?**  
-BFS explores breadth-first using a queue; DFS explores depth-first using a stack.
+BFS explores breadth-first using a queue; DFS explores depth-first using a stack. Their traversal orders depend on the graph's connections and neighbour order.
 
 **9. What is the time complexity of Dijkstra here?**  
-With an adjacency list and a binary-heap priority queue, approximately (O((V+E)\log V)), where (V) is the number of vertices and (E) is the number of edges.
+With an adjacency list and a binary-heap priority queue, approximately O((V+E) log V), where V is the number of vertices and E is the number of edges.
 
 **10. Why does the live map not show a route yet?**  
 A marker only identifies a place. It does not prove a walkable connection. The team must verify the path and distance before entering an edge.
