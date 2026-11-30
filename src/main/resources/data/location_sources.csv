@@ -1,0 +1,6 @@
+location_id,source_url,coordinate_type,status,notes
+sam-jonah-library,https://mapcarta.com/W441638613,OSM building feature reference point,provisional,"OpenStreetMap way 441638613; published feature coordinate 5.11656,-1.29093. Not a verified pedestrian entrance."
+llt,https://mapcarta.com/W441635375,OSM building feature reference point,provisional,"OpenStreetMap way 441635375; published feature coordinate 5.11704,-1.29142. Not a verified pedestrian entrance."
+swlt,https://mapcarta.com/N11969561269,OSM mapped school feature point,provisional,"OpenStreetMap node 11969561269; published coordinate 5.11782,-1.29833. Confirm this is the intended SWLT before field use."
+new-lecture-theatre,https://mapcarta.com/W956538226,OSM building feature reference point,provisional,"OpenStreetMap way 956538226; published feature coordinate 5.12211,-1.29578. A separate mapped NLT node exists nearby; entrance not confirmed."
+science-market,https://exploreghanaguide.com/directory/training/cape-coast/science-market,Overture Maps place record,provisional,"Published coordinate 5.11512,-1.29261; listed open-data confidence 0.68. Not an entrance coordinate and should be checked against UCC campus context."
