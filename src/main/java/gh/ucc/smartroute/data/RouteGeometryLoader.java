@@ -22,7 +22,7 @@ public final class RouteGeometryLoader {
     private RouteGeometryLoader() {}
 
     public static String key(String fromId, String toId) {
-        return fromId + "\u0000" + toId;
+        return fromId + "|" + toId;
     }
 
     public static Map<String, List<Coordinate>> loadFromResources(WeightedGraph graph) throws IOException {
@@ -62,7 +62,13 @@ public final class RouteGeometryLoader {
 
         Map<String, List<Coordinate>> result = new HashMap<>();
         for (Map.Entry<String, NavigableMap<Integer, Coordinate>> entry : collected.entrySet()) {
-            String[] ids = entry.getKey().split("\u0000", -1);
+            String[] ids = entry.getKey().split("\\|", -1);
+            int expectedSequence = 1;
+            for (int sequence : entry.getValue().keySet()) {
+                if (sequence != expectedSequence++) {
+                    throw new IOException("Route geometry sequence must start at 1 and contain no gaps: " + entry.getKey());
+                }
+            }
             List<Coordinate> forward = List.copyOf(entry.getValue().values());
             result.put(key(ids[0], ids[1]), forward);
             List<Coordinate> reverse = new ArrayList<>(forward);
