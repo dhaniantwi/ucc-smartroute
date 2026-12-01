@@ -142,7 +142,7 @@ function drawRoute(points,gpsStartLocation) {
   const coordinates = points.map(point => [point[1], point[0]]);
   map.addSource("selected-walking-route", {
     type: "geojson",
-    data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coordinates.slice(0, 1) } }
+    data: { type: "FeatureCollection", features: [] }
   });
   map.addLayer({
     id: "selected-walking-route-glow", type: "line", source: "selected-walking-route",
