@@ -8,6 +8,7 @@ let gpsMarker = null;
 let campusMarkers = [];
 let map = null;
 let is3DView = true;
+let campusPaletteApplied = false;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({
@@ -54,6 +55,30 @@ function selectedLocationId(input) {
   return match ? match.id : "";
 }
 
+
+function applyCampusPalette() {
+  if (campusPaletteApplied || !map || !map.isStyleLoaded()) return;
+  const layers = map.getStyle().layers || [];
+  layers.forEach(layer => {
+    const id = layer.id.toLowerCase();
+    try {
+      if (layer.type === "background") map.setPaintProperty(layer.id, "background-color", "#f3f0e7");
+      else if (id.includes("water")) {
+        if (layer.type === "fill") map.setPaintProperty(layer.id, "fill-color", "#b8dce8");
+        if (layer.type === "line") map.setPaintProperty(layer.id, "line-color", "#8fc7d8");
+      } else if (id.includes("park") || id.includes("grass") || id.includes("wood") || id.includes("garden") || id.includes("landcover") || id.includes("landuse")) {
+        if (layer.type === "fill") map.setPaintProperty(layer.id, "fill-color", id.includes("wood") ? "#c7ddbd" : "#d8e8ca");
+      } else if (id.includes("building") && layer.type === "fill") map.setPaintProperty(layer.id, "fill-color", "#e8d4b8");
+      else if ((id.includes("road") || id.includes("transportation") || id.includes("street")) && layer.type === "line") {
+        const major = /motorway|trunk|primary|major|highway/.test(id);
+        const path = /path|footway|pedestrian|cycleway/.test(id);
+        map.setPaintProperty(layer.id, "line-color", path ? "#d6c9a8" : major ? "#efc78d" : "#fffdf7");
+      }
+    } catch (error) { console.debug("Keeping default map paint for", layer.id); }
+  });
+  campusPaletteApplied = true;
+}
+
 function add3DBuildings() {
   const style = map.getStyle();
   const hasBuildingSource = style.sources && style.sources.openmaptiles;
@@ -66,7 +91,7 @@ function add3DBuildings() {
     "source-layer": "building",
     minzoom: 14,
     paint: {
-      "fill-extrusion-color": "#b9c9d8",
+      "fill-extrusion-color": "#d8b58b",
       "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"], 8],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
       "fill-extrusion-opacity": 0.88,
@@ -91,6 +116,7 @@ function initMap() {
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-right");
   map.on("load", () => {
+    applyCampusPalette();
     add3DBuildings();
     setNotice("3D view enabled. Buildings are raised where OpenStreetMap has building footprints and height data; campus pins and walking routes remain available.");
   });
@@ -107,7 +133,7 @@ function showCampusLocations() {
   campusMarkers = [];
   campusLocations.forEach(location => {
     const element = document.createElement("div");
-    element.className = "campus-marker";
+    element.className = "campus-marker " + (location.site === "old" ? "site-old" : "site-north");
     element.setAttribute("aria-label", location.name);
     const popup = new maplibregl.Popup({ offset: 18, closeButton: true })
       .setHTML("<strong>" + escapeHtml(location.name) + "</strong><br><small>Campus reference point</small>");
@@ -147,12 +173,12 @@ function drawRoute(points,gpsStartLocation) {
   map.addLayer({
     id: "selected-walking-route-glow", type: "line", source: "selected-walking-route",
     layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#3d8cff", "line-width": 13, "line-opacity": 0.22, "line-blur": 2.5 }
+    paint: { "line-color": "#00b7b0", "line-width": 14, "line-opacity": 0.22, "line-blur": 2.5 }
   });
   map.addLayer({
     id: "selected-walking-route", type: "line", source: "selected-walking-route",
     layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#145dcc", "line-width": 5.5, "line-opacity": 0.98 }
+    paint: { "line-color": "#087f8c", "line-width": 5.5, "line-opacity": 0.98 }
   });
   if (gpsStartLocation) {
     const element = document.createElement("div");
