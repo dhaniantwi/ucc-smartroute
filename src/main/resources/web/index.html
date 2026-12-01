@@ -20,14 +20,8 @@
 
   <main class="workspace">
     <aside class="sidebar">
-      <section class="welcome">
-        <p class="eyebrow">YOUR CAMPUS, EASIER TO EXPLORE</p>
-        <h1>Find your way<br>around <span>UCC.</span></h1>
-        <p class="muted">Choose where you're starting and where you want to go. SmartRoute will find the shortest available walking route.</p>
-      </section>
-
       <section class="panel planner">
-        <div class="panel-heading"><span class="step-icon">01</span><div><h2>Plan your journey</h2><p>Set your starting point and destination.</p></div></div>
+        <div class="panel-heading"><span class="step-icon">⌖</span><div><h2>Directions</h2><p>Choose your start and destination.</p></div></div>
         <div class="mode-switch"><label><input id="journey-mode-manual" type="radio" name="journey-mode" checked> Location to location</label><label><input id="journey-mode-gps" type="radio" name="journey-mode"> My current GPS location</label></div>
         <div id="from-field"><label for="from">STARTING POINT</label><div class="autocomplete"><input id="from" placeholder="Type a place name…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><div class="suggestions" role="listbox"></div></div></div>
         <div class="swap-row"><span class="route-rail"></span><button id="swap" class="text-button" type="button">↕ Swap locations</button></div>
@@ -38,7 +32,7 @@
       </section>
 
       <section class="panel route-panel">
-        <div class="panel-heading"><span class="step-icon">02</span><div><h2>Your route</h2><p>Distance and places along the way.</p></div></div>
+        <div class="panel-heading"><span class="step-icon">↗</span><div><h2>Route details</h2><p>Your trip summary and walking steps.</p></div></div>
         <div id="route-empty" class="empty-state"><span class="empty-icon">⌖</span><p>Your directions will appear here when a route is available.</p></div>
         <div id="route-result" class="hidden">
           <div class="distance-card"><strong id="distance">—</strong><span id="distance-label">ESTIMATED WALKING DISTANCE</span></div>
