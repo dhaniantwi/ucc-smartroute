@@ -80,8 +80,8 @@ function initMap() {
     container: "map",
     style: "https://tiles.openfreemap.org/styles/liberty",
     center: [-1.2888, 5.1128],
-    zoom: 14.2,
-    pitch: 55,
+    zoom: 12.8,
+    pitch: 22,
     bearing: -18,
     maxPitch: 60,
     minZoom: 12,
@@ -122,12 +122,13 @@ function showCampusLocations() {
       new maplibregl.LngLatBounds([campusLocations[0].longitude, campusLocations[0].latitude],
                                   [campusLocations[0].longitude, campusLocations[0].latitude]));
     map.setMaxBounds(bounds.toArray());
-    map.fitBounds(bounds, { padding: { top: 90, right: 80, bottom: 90, left: 80 }, maxZoom: 16, pitch: is3DView ? 55 : 0, bearing: is3DView ? -18 : 0, duration: 900 });
+    map.fitBounds(bounds, { padding: { top: 90, right: 80, bottom: 90, left: 80 }, maxZoom: 16, pitch: is3DView ? 55 : 0, bearing: is3DView ? -18 : 0, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2300, easing: t => 1 - Math.pow(1 - t, 3) });
   }
 }
 
 function clearRoute() {
   if (map && map.getLayer("selected-walking-route")) map.removeLayer("selected-walking-route");
+  if (map && map.getLayer("selected-walking-route-glow")) map.removeLayer("selected-walking-route-glow");
   if (map && map.getSource("selected-walking-route")) map.removeSource("selected-walking-route");
   if (routeMarker) routeMarker.remove();
   if (gpsMarker) gpsMarker.remove();
@@ -141,14 +142,17 @@ function drawRoute(points,gpsStartLocation) {
   const coordinates = points.map(point => [point[1], point[0]]);
   map.addSource("selected-walking-route", {
     type: "geojson",
-    data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } }
+    data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coordinates.slice(0, 1) } }
   });
   map.addLayer({
-    id: "selected-walking-route",
-    type: "line",
-    source: "selected-walking-route",
+    id: "selected-walking-route-glow", type: "line", source: "selected-walking-route",
     layout: { "line-join": "round", "line-cap": "round" },
-    paint: { "line-color": "#145dcc", "line-width": 6, "line-opacity": 0.96, "line-blur": 0.15 }
+    paint: { "line-color": "#3d8cff", "line-width": 13, "line-opacity": 0.22, "line-blur": 2.5 }
+  });
+  map.addLayer({
+    id: "selected-walking-route", type: "line", source: "selected-walking-route",
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": "#145dcc", "line-width": 5.5, "line-opacity": 0.98 }
   });
   if (gpsStartLocation) {
     const element = document.createElement("div");
@@ -158,17 +162,51 @@ function drawRoute(points,gpsStartLocation) {
       .setPopup(new maplibregl.Popup({ offset: 15 }).setText("Your current GPS position"))
       .addTo(map);
   }
-  if (coordinates.length === 1) map.flyTo({ center: coordinates[0], zoom: 17, pitch: is3DView ? 55 : 0 });
-  else {
-    const bounds = coordinates.reduce((result, coordinate) => result.extend(coordinate),
-      new maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
-    map.fitBounds(bounds, { padding: 90, maxZoom: 18, pitch: is3DView ? 55 : 0, bearing: is3DView ? -18 : 0, duration: 900 });
+  const bounds = coordinates.reduce((result, coordinate) => result.extend(coordinate),
+    new maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (coordinates.length === 1) {
+    map.flyTo({ center: coordinates[0], zoom: 17, pitch: is3DView ? 55 : 0, duration: reducedMotion ? 0 : 1700 });
+    map.getSource("selected-walking-route").setData({type:"Feature",properties:{},geometry:{type:"LineString",coordinates}});
+    return;
   }
+  map.fitBounds(bounds, { padding: 100, maxZoom: 18, pitch: is3DView ? 55 : 0, bearing: is3DView ? -18 : 0,
+    duration: reducedMotion ? 0 : 1900, easing: t => 1 - Math.pow(1 - t, 3) });
+  if (reducedMotion || coordinates.length < 3) {
+    map.getSource("selected-walking-route").setData({type:"Feature",properties:{},geometry:{type:"LineString",coordinates}});
+    return;
+  }
+  // Reveal the actual pedestrian geometry progressively from origin to destination.
+  const cumulative = [0];
+  for (let i = 1; i < coordinates.length; i++) {
+    const meanLat = (coordinates[i - 1][1] + coordinates[i][1]) * Math.PI / 360;
+    const dx = (coordinates[i][0] - coordinates[i - 1][0]) * Math.cos(meanLat);
+    const dy = coordinates[i][1] - coordinates[i - 1][1];
+    cumulative.push(cumulative[i - 1] + Math.hypot(dx, dy));
+  }
+  const total = cumulative[cumulative.length - 1] || 1;
+  const duration = Math.min(3200, Math.max(1300, coordinates.length * 24));
+  let frameStart = null;
+  function revealFrame(timestamp) {
+    if (!map.getSource("selected-walking-route")) return;
+    if (frameStart === null) frameStart = timestamp;
+    const progress = Math.min(1, (timestamp - frameStart) / duration);
+    const target = total * (1 - Math.pow(1 - progress, 2.4));
+    let segment = 1;
+    while (segment < cumulative.length - 1 && cumulative[segment] < target) segment++;
+    const visible = coordinates.slice(0, segment);
+    const segmentLength = cumulative[segment] - cumulative[segment - 1];
+    const segmentProgress = segmentLength ? (target - cumulative[segment - 1]) / segmentLength : 1;
+    const a = coordinates[segment - 1], b = coordinates[segment];
+    visible.push([a[0] + (b[0] - a[0]) * segmentProgress, a[1] + (b[1] - a[1]) * segmentProgress]);
+    map.getSource("selected-walking-route").setData({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:visible}});
+    if (progress < 1) window.requestAnimationFrame(revealFrame);
+  }
+  window.requestAnimationFrame(revealFrame);
 }
-
 function updateMapView() {
   is3DView = !is3DView;
-  map.easeTo({ pitch: is3DView ? 55 : 0, bearing: is3DView ? -18 : 0, duration: 800 });
+  map.easeTo({ pitch: is3DView ? 55 : 0, bearing: is3DView ? -18 : 0, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1250, easing: t => 1 - Math.pow(1 - t, 3) });
   byId("map-view-toggle").textContent = is3DView ? "Switch to 2D" : "Switch to 3D";
   byId("map-view-toggle").setAttribute("aria-pressed", String(is3DView));
   byId("map-tag").textContent = is3DView ? "3D CAMPUS VIEW" : "2D CAMPUS VIEW";
