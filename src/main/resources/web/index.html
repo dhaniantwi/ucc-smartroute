@@ -6,8 +6,7 @@
   <meta name="theme-color" content="#102d4f">
   <meta name="description" content="UCC SmartRoute helps students navigate the University of Cape Coast campus.">
   <title>UCC SmartRoute | Campus Navigation</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -67,16 +66,15 @@
       <footer class="sidebar-footer">UCC SmartRoute · Group 28 Data Structures Project</footer>
     </aside>
 
-    <section class="map-section" aria-label="UCC campus map">
-      <div class="map-toolbar"><div><strong>University of Cape Coast</strong><span id="map-subtitle">Campus map · Select locations to plan a route</span></div><span class="map-tag">CAMPUS VIEW</span></div>
+    <section class="map-section" aria-label="UCC campus 3D map">
+      <div class="map-toolbar"><div><strong>University of Cape Coast</strong><span id="map-subtitle">3D campus map · Select locations to plan a route</span></div><div class="map-toolbar-actions"><button id="map-view-toggle" class="map-view-toggle" type="button" aria-pressed="true">Switch to 2D</button><span id="map-tag" class="map-tag">3D CAMPUS VIEW</span></div></div>
       <div id="map"></div>
       <div class="map-legend"><span><i class="legend-pin"></i> Campus locations</span><span><i class="legend-route"></i> Selected route</span></div>
-      <div id="map-notice" class="map-notice">Map background © OpenStreetMap contributors. Walking routes use mapped pedestrian paths where available; campus points remain demonstration data.</div>
+      <div id="map-notice" class="map-notice">3D buildings appear where building footprints are available in OpenStreetMap. Map data © OpenStreetMap contributors.</div>
     </section>
   </main>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
