@@ -9,6 +9,8 @@ let campusMarkers = [];
 let map = null;
 let is3DView = true;
 let campusPaletteApplied = false;
+let satelliteMode = false;
+let satelliteOriginalVisibility = new Map();
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, character => ({
@@ -100,6 +102,43 @@ function add3DBuildings() {
   }, firstSymbol ? firstSymbol.id : undefined);
 }
 
+function setSatelliteMode(enabled) {
+  if (!map || !map.isStyleLoaded()) return;
+  const satelliteLayerId = 'ucc-satellite-imagery-layer';
+  if (!map.getSource('ucc-satellite-imagery')) {
+    map.addSource('ucc-satellite-imagery', {
+      type: 'raster',
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      tileSize: 256, maxzoom: 19,
+      attribution: 'Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community'
+    });
+    const firstSymbol = map.getStyle().layers.find(layer => layer.type === 'symbol');
+    map.addLayer({ id: satelliteLayerId, type: 'raster', source: 'ucc-satellite-imagery', paint: { 'raster-opacity': 1 } }, firstSymbol ? firstSymbol.id : undefined);
+  }
+  if (enabled) {
+    satelliteOriginalVisibility.clear();
+    map.getStyle().layers.forEach(layer => {
+      if (layer.id === satelliteLayerId || layer.type === 'symbol' || layer.id.startsWith('selected-walking-route')) return;
+      const current = map.getLayoutProperty(layer.id, 'visibility');
+      satelliteOriginalVisibility.set(layer.id, current || 'visible');
+      map.setLayoutProperty(layer.id, 'visibility', 'none');
+    });
+    map.setLayoutProperty(satelliteLayerId, 'visibility', 'visible');
+  } else {
+    satelliteOriginalVisibility.forEach((visibility, layerId) => {
+      if (map.getLayer(layerId)) map.setLayoutProperty(layerId, 'visibility', visibility);
+    });
+    satelliteOriginalVisibility.clear();
+    map.setLayoutProperty(satelliteLayerId, 'visibility', 'none');
+  }
+  satelliteMode = enabled;
+  const button = byId('satellite-toggle');
+  button.textContent = enabled ? 'Satellite: On' : 'Satellite view';
+  button.setAttribute('aria-pressed', String(enabled));
+  button.classList.toggle('active', enabled);
+  byId('map-tag').textContent = enabled ? 'REAL CAMPUS IMAGERY' : (is3DView ? '3D CAMPUS VIEW' : '2D CAMPUS VIEW');
+  setNotice(enabled ? 'Satellite imagery shows actual roofs, vegetation and ground colours from aerial photography. Switch it off to return to mapped 3D building footprints.' : 'Vector campus view restored. Raised buildings appear where OpenStreetMap has building footprints and height data.');
+}
 function initMap() {
   map = new maplibregl.Map({
     container: "map",
@@ -235,9 +274,9 @@ function updateMapView() {
   map.easeTo({ pitch: is3DView ? 55 : 0, bearing: is3DView ? -18 : 0, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1250, easing: t => 1 - Math.pow(1 - t, 3) });
   byId("map-view-toggle").textContent = is3DView ? "Switch to 2D" : "Switch to 3D";
   byId("map-view-toggle").setAttribute("aria-pressed", String(is3DView));
-  byId("map-tag").textContent = is3DView ? "3D CAMPUS VIEW" : "2D CAMPUS VIEW";
+  byId("map-tag").textContent = satelliteMode ? "REAL CAMPUS IMAGERY" : (is3DView ? "3D CAMPUS VIEW" : "2D CAMPUS VIEW");
   byId("map-subtitle").textContent = is3DView ? "Tilted 3D campus map · Rotate and zoom to explore" : "2D campus map · Select locations to plan a route";
-  setNotice(is3DView
+  if (!satelliteMode) setNotice(is3DView
     ? "3D perspective enabled. Building shapes appear where OpenStreetMap building data is available."
     : "2D top-down view enabled. Switch back to 3D to explore the campus in perspective.");
 }
@@ -286,6 +325,7 @@ async function runDemo(){try{const response=await fetch("/api/demo");const data=
 
 byId("find-route").addEventListener("click",findRoute);
 byId("map-view-toggle").addEventListener("click",updateMapView);
+byId("satellite-toggle").addEventListener("click", () => setSatelliteMode(!satelliteMode));
 const updateJourneyMode=()=>byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked);
 byId("journey-mode-gps").addEventListener("change",updateJourneyMode);byId("journey-mode-manual").addEventListener("change",updateJourneyMode);
 byId("swap").addEventListener("click",()=>{const value=fromSelect.value;fromSelect.value=toSelect.value;toSelect.value=value;});
