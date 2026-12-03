@@ -69,16 +69,63 @@ function applyCampusPalette() {
         if (layer.type === "fill") map.setPaintProperty(layer.id, "fill-color", "#b8dce8");
         if (layer.type === "line") map.setPaintProperty(layer.id, "line-color", "#8fc7d8");
       } else if (id.includes("park") || id.includes("grass") || id.includes("wood") || id.includes("garden") || id.includes("landcover") || id.includes("landuse")) {
-        if (layer.type === "fill") map.setPaintProperty(layer.id, "fill-color", id.includes("wood") ? "#c7ddbd" : "#d8e8ca");
-      } else if (id.includes("building") && layer.type === "fill") map.setPaintProperty(layer.id, "fill-color", "#e8d4b8");
-      else if ((id.includes("road") || id.includes("transportation") || id.includes("street")) && layer.type === "line") {
+        if (layer.type === "fill") {
+          const wooded = id.includes("wood") || id.includes("forest");
+          map.setPaintProperty(layer.id, "fill-color", wooded ? "#b9d2ad" : "#d5e5c7");
+          map.setPaintProperty(layer.id, "fill-opacity", 0.94);
+        }
+      } else if (id.includes("building") && layer.type === "fill") {
+        map.setPaintProperty(layer.id, "fill-color", [
+          "match", ["get", "building"],
+          ["university", "school", "college"], "#d9c4a4",
+          ["apartments", "dormitory", "residential"], "#d8c6b2",
+          ["commercial", "retail", "office"], "#c9c4b9",
+          "#e5d5c1"
+        ]);
+        map.setPaintProperty(layer.id, "fill-outline-color", "#b8a58f");
+      } else if ((id.includes("road") || id.includes("transportation") || id.includes("street")) && layer.type === "line") {
         const major = /motorway|trunk|primary|major|highway/.test(id);
         const path = /path|footway|pedestrian|cycleway/.test(id);
-        map.setPaintProperty(layer.id, "line-color", path ? "#d6c9a8" : major ? "#efc78d" : "#fffdf7");
+        map.setPaintProperty(layer.id, "line-color", path ? "#c7b58f" : major ? "#e9b979" : "#fffdf7");
+        map.setPaintProperty(layer.id, "line-opacity", path ? 0.95 : 0.88);
+        map.setPaintProperty(layer.id, "line-width", [
+          "interpolate", ["linear"], ["zoom"],
+          11, path ? 0.45 : 0.7,
+          14, path ? 1.1 : major ? 3.2 : 1.8,
+          17, path ? 2.2 : major ? 8 : 5
+        ]);
       }
     } catch (error) { console.debug("Keeping default map paint for", layer.id); }
   });
   campusPaletteApplied = true;
+}
+
+function addTerrainRelief() {
+  if (!map.getSource("ucc-terrain-dem")) {
+    map.addSource("ucc-terrain-dem", {
+      type: "raster-dem",
+      url: "https://demotiles.maplibre.org/terrain-tiles/tiles.json",
+      tileSize: 256,
+      maxzoom: 12,
+      encoding: "terrarium"
+    });
+  }
+  if (!map.getLayer("ucc-terrain-hillshade")) {
+    const firstSymbol = map.getStyle().layers.find(layer => layer.type === "symbol");
+    map.addLayer({
+      id: "ucc-terrain-hillshade",
+      type: "hillshade",
+      source: "ucc-terrain-dem",
+      paint: {
+        "hillshade-exaggeration": 0.28,
+        "hillshade-shadow-color": "#788b83",
+        "hillshade-highlight-color": "#fff8e9",
+        "hillshade-accent-color": "#a4b2a5",
+        "hillshade-illumination-direction": 335
+      }
+    }, firstSymbol ? firstSymbol.id : undefined);
+  }
+  if (is3DView) map.setTerrain({ source: "ucc-terrain-dem", exaggeration: 1.3 });
 }
 
 function add3DBuildings() {
@@ -91,12 +138,21 @@ function add3DBuildings() {
     type: "fill-extrusion",
     source: "openmaptiles",
     "source-layer": "building",
-    minzoom: 14,
+    minzoom: 13.2,
     paint: {
-      "fill-extrusion-color": "#d8b58b",
-      "fill-extrusion-height": ["coalesce", ["get", "render_height"], ["get", "height"], 8],
-      "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
-      "fill-extrusion-opacity": 0.88,
+      "fill-extrusion-color": [
+        "match", ["get", "building"],
+        ["university", "school", "college"], "#d8c09d",
+        ["apartments", "dormitory", "residential"], "#c9b59f",
+        ["commercial", "retail", "office"], "#bdb9ae",
+        "#dfc9aa"
+      ],
+      "fill-extrusion-height": [
+        "max", 3,
+        ["coalesce", ["to-number", ["get", "render_height"]], ["to-number", ["get", "height"]], ["*", ["to-number", ["get", "building:levels"]], 3.2], 8]
+      ],
+      "fill-extrusion-base": ["coalesce", ["to-number", ["get", "render_min_height"]], ["to-number", ["get", "min_height"]], 0],
+      "fill-extrusion-opacity": 0.96,
       "fill-extrusion-vertical-gradient": true
     }
   }, firstSymbol ? firstSymbol.id : undefined);
@@ -145,9 +201,9 @@ function initMap() {
     style: "https://tiles.openfreemap.org/styles/liberty",
     center: [-1.2875, 5.1115],
     zoom: 12.2,
-    pitch: 22,
-    bearing: -18,
-    maxPitch: 60,
+    pitch: 48,
+    bearing: -24,
+    maxPitch: 68,
     minZoom: 10.8,
     maxZoom: 20,
     attributionControl: { compact: true }
@@ -156,8 +212,9 @@ function initMap() {
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-right");
   map.on("load", () => {
     applyCampusPalette();
+    addTerrainRelief();
     add3DBuildings();
-    setNotice("3D view enabled. Buildings are raised where OpenStreetMap has building footprints and height data; campus pins and walking routes remain available.");
+    setNotice("Enhanced 3D view enabled with terrain shading, detailed building extrusions and clearer roads. Building heights depend on available OpenStreetMap data.");
   });
   map.on("styledata", () => {
     if (is3DView && map.isStyleLoaded()) add3DBuildings();
@@ -198,8 +255,8 @@ function showCampusLocations() {
     map.fitBounds(campusNavigationBounds, {
       padding: { top: 64, right: 64, bottom: 64, left: 64 },
       maxZoom: 14.8,
-      pitch: is3DView ? 42 : 0,
-      bearing: is3DView ? -18 : 0,
+      pitch: is3DView ? 50 : 0,
+      bearing: is3DView ? -24 : 0,
       duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2300,
       easing: t => 1 - Math.pow(1 - t, 3)
     });
@@ -286,13 +343,14 @@ function drawRoute(points,gpsStartLocation) {
 }
 function updateMapView() {
   is3DView = !is3DView;
-  map.easeTo({ pitch: is3DView ? 55 : 0, bearing: is3DView ? -18 : 0, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1250, easing: t => 1 - Math.pow(1 - t, 3) });
+  if (map.getSource("ucc-terrain-dem")) map.setTerrain(is3DView ? { source: "ucc-terrain-dem", exaggeration: 1.3 } : null);
+  map.easeTo({ pitch: is3DView ? 60 : 0, bearing: is3DView ? -24 : 0, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1450, easing: t => 1 - Math.pow(1 - t, 3) });
   byId("map-view-toggle").textContent = is3DView ? "Switch to 2D" : "Switch to 3D";
   byId("map-view-toggle").setAttribute("aria-pressed", String(is3DView));
   byId("map-tag").textContent = satelliteMode ? "REAL CAMPUS IMAGERY" : (is3DView ? "3D CAMPUS VIEW" : "2D CAMPUS VIEW");
   byId("map-subtitle").textContent = is3DView ? "Tilted 3D campus map · Rotate and zoom to explore" : "2D campus map · Select locations to plan a route";
   if (!satelliteMode) setNotice(is3DView
-    ? "3D perspective enabled. Building shapes appear where OpenStreetMap building data is available."
+    ? "Enhanced 3D perspective enabled. Terrain relief, shaded building sides and clearer road/path detail are active."
     : "2D top-down view enabled. Switch back to 3D to explore the campus in perspective.");
 }
 
