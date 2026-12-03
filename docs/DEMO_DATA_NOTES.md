@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This 41-location dataset is a presentation/demo dataset for Group 28. It gives the Java weighted graph enough vertices and weighted edges to demonstrate Dijkstra shortest paths, BFS, DFS, and location search across the two UCC campus areas.
+This 52-location dataset is a presentation/demo dataset for Group 28. It gives the Java weighted graph enough vertices and weighted edges to demonstrate Dijkstra shortest paths, BFS, DFS, and location search across the two UCC campus areas.
 
 ## Important accuracy notice
 
@@ -13,15 +13,15 @@ The three original coordinates retained unchanged from the earlier project datas
 - New Examination Centre
 - Old Library Parking Lot
 
-The remaining locations were initially assigned approximate demonstration placements. UCC West Gate was added as a provisional Old Site entrance reference using a published third-party mapped coordinate; its exact gate/pedestrian access point still needs an on-site check. Two map-reference passes have now replaced 18 locations with publicly published OSM or Overture feature/place coordinates; SWLT has since been updated using the coordinate supplied by the project user. Those are reference points, not surveyed pedestrian entrances. The other 21 coordinates remain illustrative. The 76 weighted connections are still a logical illustrative graph, not measured pedestrian paths or distances.
+The remaining locations were initially assigned approximate demonstration placements. UCC West Gate was added as a provisional Old Site entrance reference using a published third-party mapped coordinate; its exact gate/pedestrian access point still needs an on-site check. Two map-reference passes have now replaced 18 locations with publicly published OSM or Overture feature/place coordinates; SWLT has since been updated using the coordinate supplied by the project user. Those are reference points, not surveyed pedestrian entrances. The 11 added off-campus points are mapped reference points and remain provisional. The other 21 campus coordinates remain illustrative. The 87 weighted connections are still a logical illustrative graph, not measured pedestrian paths or distances.
 
-The browser's pedestrian router uses OpenStreetMap-based Valhalla geometry. In the current main-branch implementation, Dijkstra's ordered demonstration waypoints are still passed into the router. A separate open pull request proposes routing directly between the two selected endpoints, validating endpoint offsets, and keeping the graph algorithm demonstration separate. Until that routing change is merged and tested with the updated data, do not describe the displayed routes as verified campus directions.
+The browser's pedestrian router uses OpenStreetMap-based Valhalla geometry. In the current main-branch implementation, Dijkstra's ordered demonstration waypoints are still passed into the router. The browser pedestrian router routes directly between the two selected endpoints and checks endpoint offsets. BFS, DFS and Dijkstra remain demonstrations over the separate illustrative graph. Do not describe the displayed routes as verified campus directions until locations and pedestrian entrances have been field-checked.
 
 **A mapped feature point is not a building entrance.** A route may fail, snap to an unsuitable path, or stop away from the place a student would actually enter. The public Valhalla demo service is rate-limited and is suitable for development/presentation testing, not guaranteed production hosting.
 
 ## Map-reference updates (November 2026)
 
-The following 19 locations now use published map-feature/place coordinates or a user-confirmed map pin. Every entry remains **provisional** and must be checked against the campus and the actual pedestrian entrance before it is used as a real navigation endpoint.
+The following 20 campus locations now use published map-feature/place coordinates or a user-confirmed map pin. Every entry remains **provisional** and must be checked against the campus and the actual pedestrian entrance before it is used as a real navigation endpoint.
 
 | Location | Latitude | Longitude | Source / evidence |
 |---|---:|---:|---|
@@ -48,14 +48,17 @@ The following 19 locations now use published map-feature/place coordinates or a 
 
 Source URLs, coordinate types, statuses, and caveats are recorded in `src/main/resources/data/location_sources.csv`. The SWLT coordinate was supplied directly by the project user and is recorded as a user-confirmed map pin, not as a field-surveyed entrance. OSM feature coordinates may represent a building feature or mapped point; they must not be described as doors, entrances, or exact standing positions. Overture confidence describes the source record's confidence that a place exists, not the accuracy of an entrance coordinate.
 
-The remaining 20 coordinates are still illustrative. The 76 edges in `connections.csv` also remain invented demonstration weights, not surveyed walking links. The West Gate-to-Sports Complex connection is an illustrative graph edge, not a measured pedestrian path.
+The remaining 21 campus coordinates are still illustrative. The 87 edges in `connections.csv` also remain invented demonstration weights, not surveyed walking links. The West Gate-to-Sports Complex connection is an illustrative graph edge, not a measured pedestrian path.
 
 ## Areas represented
 
+- Nearby communities: Kwaprow and Apewosika are represented by locality reference points. Amamoma is represented through its community centre and mapped hostel points.
+- Off-campus student hostels: White Hostel, Jodok Hostel, Juliborn Hostel, Florence Hostel, Haroderb Hostel and Ayensu Plaza Hostel.
+- Nearby landmarks: Amamoma Community Centre, Old Site Shuttle Station and Kwaprow Park.
 - Northern / New Site: Sam Jonah Library, Science Market, lecture theatres, academic buildings, halls, gardens, worship facilities and student services.
 - Southern / Old Site: University Hospital, halls, Old Library, Assembly Hall, Sports Complex, University Press and nearby facilities.
 
-The UCC campus overview identifies the Northern Campus/New Site near Kwaprow and Amamoma and lists Casley Hayford Hall, Kwame Nkrumah Hall, Valco Hall, the science complex, gardens and main library among its facilities. It identifies Central Administration, Adehye Hall, Atlantic Hall, Oguaa Hall and the University Hospital with the Southern/Old Site. The dataset still requires a site-by-site review. Atlantic Hall, Old Library, Assembly Hall and Old Administration remain approximate because I did not find a sufficiently reliable matching coordinate record for them in this pass.
+The UCC campus overview identifies the Northern Campus/New Site near Kwaprow and Amamoma and lists Casley Hayford Hall, Kwame Nkrumah Hall, Valco Hall, the science complex, gardens and main library among its facilities. It identifies Central Administration, Adehye Hall, Atlantic Hall, Oguaa Hall and the University Hospital with the Southern/Old Site. The dataset now contains 52 vertices and 87 weighted connections. Off-campus hostels, neighbourhood points and town landmarks can be selected as route origins or destinations. Their added graph edges are illustrative teaching weights, not surveyed walking distances. The dataset still requires a site-by-site review. Atlantic Hall, Old Library, Assembly Hall and Old Administration remain approximate because I did not find a sufficiently reliable matching coordinate record for them in this pass.
 
 ## Map navigation extent update (December 2026)
 
@@ -87,8 +90,8 @@ Names and areas are subject to confirmation against current university informati
 ## Pedestrian route geometry implementation
 
 - Route geometry is requested from the public FOSSGIS Valhalla demo endpoint using the pedestrian costing profile and OpenStreetMap data.
-- The current main-branch implementation uses the weighted graph's ordered demonstration waypoints.
-- A separate open pull request proposes routing directly between selected endpoints, using a 35 m candidate radius and rejecting results when the returned geometry endpoints are more than 60 m from the selected points. It also proposes keeping BFS/DFS and the illustrative weighted graph in a separate algorithm lab.
+- The current browser implementation requests a pedestrian route directly between the selected start and destination. The weighted graph remains separate and is used for Dijkstra/BFS/DFS demonstrations.
+- The router validates returned geometry against the selected endpoints and returns an error rather than drawing a fabricated route when it cannot find a trustworthy mapped path.
 - The route response uses Valhalla's encoded polyline6 geometry and pedestrian maneuver instructions.
 - If the routing service cannot find a pedestrian route, the app reports the failure. There is deliberately no straight-line or decorative-curve fallback.
 - Public service documentation: https://valhalla.github.io/valhalla/start/introduction/ and https://valhalla.github.io/valhalla/api/route/api-reference/.

@@ -54,9 +54,23 @@ public final class SmartRouteServer {
                         + ",\"name\":" + quote(location.name())
                         + ",\"latitude\":" + location.latitude()
                         + ",\"longitude\":" + location.longitude()
-                        + ",\"site\":" + quote(location.latitude() < 5.11 ? "old" : "new") + "}")
+                        + ",\"site\":" + quote(locationSite(location.id(), location.latitude()))
+                        + ",\"type\":" + quote(locationType(location.id())) + "}")
                 .collect(Collectors.joining(",", "[", "]"));
         sendJson(exchange, 200, json);
+    }
+
+    private static String locationSite(String id, double latitude) {
+        if (id.equals("landmark-old-site-shuttle")) return "old";
+        if (id.startsWith("hostel-") || id.startsWith("area-") || id.equals("landmark-amamoma-community-centre") || id.equals("landmark-kwaprow-park")) return "nearby";
+        return latitude < 5.11 ? "old" : "new";
+    }
+
+    private static String locationType(String id) {
+        if (id.startsWith("hostel-")) return "Student hostel";
+        if (id.startsWith("area-")) return "Neighbourhood";
+        if (id.startsWith("landmark-")) return "Town landmark";
+        return "Campus location";
     }
 
     private void route(HttpExchange exchange) throws IOException {

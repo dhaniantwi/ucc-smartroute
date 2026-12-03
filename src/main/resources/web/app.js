@@ -30,11 +30,11 @@ function setupAutocomplete(input) {
     const matches = campusLocations.filter(location => !query || location.name.toLocaleLowerCase().includes(query)).slice(0, 9);
     menu.innerHTML = "";
     if (!matches.length) {
-      const empty = document.createElement("div"); empty.className = "suggestion-empty"; empty.textContent = "No matching campus locations"; menu.appendChild(empty);
+      const empty = document.createElement("div"); empty.className = "suggestion-empty"; empty.textContent = "No matching places found"; menu.appendChild(empty);
     } else matches.forEach(location => {
       const option = document.createElement("button"); option.type = "button"; option.className = "suggestion-option"; option.setAttribute("role", "option"); option.setAttribute("aria-selected", "false");
       const name = document.createElement("span"); name.textContent = location.name;
-      const site = document.createElement("small"); site.textContent = location.site === "old" ? "Southern / Old Site" : "Northern / New Site";
+      const site = document.createElement("small"); site.textContent = (location.type || "Campus location") + " · " + (location.site === "old" ? "Old Site / Southern area" : location.site === "nearby" ? "Cape Coast / nearby" : "New Site / Northern area");
       option.append(name, site); option.addEventListener("mousedown", event => event.preventDefault()); option.addEventListener("click", () => choose(location)); menu.appendChild(option);
     });
     menu.classList.add("open"); input.setAttribute("aria-expanded", "true"); activeIndex = -1;
@@ -175,7 +175,7 @@ function showCampusLocations() {
     element.className = "campus-marker " + (location.site === "old" ? "site-old" : "site-north");
     element.setAttribute("aria-label", location.name);
     const popup = new maplibregl.Popup({ offset: 18, closeButton: true })
-      .setHTML("<strong>" + escapeHtml(location.name) + "</strong><br><small>Campus reference point</small>");
+      .setHTML("<strong>" + escapeHtml(location.name) + "</strong><br><small>" + escapeHtml(location.type || "Campus location") + "</small>");
     const marker = new maplibregl.Marker({ element, anchor: "bottom" })
       .setLngLat([location.longitude, location.latitude])
       .setPopup(popup)
@@ -310,8 +310,8 @@ async function loadLocations(){
     const response=await fetch("/api/locations");if(!response.ok)throw new Error("Could not load campus locations.");
     campusLocations=await response.json();[fromSelect,toSelect,algorithmStart].forEach(setupAutocomplete);
     if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";algorithmStart.value="Sam Jonah Library";}
-    showCampusLocations();setNotice("Campus locations loaded. Tilt, rotate and zoom the map to explore UCC in 3D.");
-    byId("map-subtitle").textContent=campusLocations.length+" campus locations · 3D perspective";
+    showCampusLocations();setNotice("Campus, nearby hostels and Cape Coast landmarks loaded. Search by name to choose a starting point or destination.");
+    byId("map-subtitle").textContent=campusLocations.length+" campus, hostel and town places · 3D perspective";
   }catch(error){setNotice(error.message);setError(error.message);}
 }
 
