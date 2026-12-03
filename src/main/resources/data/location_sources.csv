@@ -1,4 +1,5 @@
 location_id,source_url,coordinate_type,status,notes
+west-gate,https://gh.near-place.com/ucc-west-gate-cape-coast-takoradi-road-cape-coast,third-party mapped gate coordinate,provisional,"Published point 5.101478,-1.2842199 for UCC West Gate. Gate identity is corroborated by UCC references; coordinate is third-party mapped and must be field-checked at the actual pedestrian entrance."
 sam-jonah-library,https://mapcarta.com/W441638613,OSM building feature reference point,provisional,"OpenStreetMap way 441638613; published feature coordinate 5.11656,-1.29093. Not a verified pedestrian entrance."
 llt,https://mapcarta.com/W441635375,OSM building feature reference point,provisional,"OpenStreetMap way 441635375; published feature coordinate 5.11704,-1.29142. Not a verified pedestrian entrance."
 swlt,User-provided Google Maps pin,User-confirmed map pin,user-provided,"Coordinate supplied by the project user as the exact SWLT map location: 5.1181932,-1.2981741. This confirms the selected map pin, not necessarily the pedestrian entrance; verify the entrance on site before production navigation."
