@@ -1,21 +1,13 @@
 location_id,source_url,coordinate_type,status,notes
-west-gate,https://gh.near-place.com/ucc-west-gate-cape-coast-takoradi-road-cape-coast,third-party mapped gate coordinate,provisional,"Published point 5.101478,-1.2842199 for UCC West Gate. Gate identity is corroborated by UCC references; coordinate is third-party mapped and must be field-checked at the actual pedestrian entrance."
-sam-jonah-library,https://mapcarta.com/W441638613,OSM building feature reference point,provisional,"OpenStreetMap way 441638613; published feature coordinate 5.11656,-1.29093. Not a verified pedestrian entrance."
-llt,https://mapcarta.com/W441635375,OSM building feature reference point,provisional,"OpenStreetMap way 441635375; published feature coordinate 5.11704,-1.29142. Not a verified pedestrian entrance."
-swlt,User-provided Google Maps pin,User-confirmed map pin,user-provided,"Coordinate supplied by the project user as the exact SWLT map location: 5.1181932,-1.2981741. This confirms the selected map pin, not necessarily the pedestrian entrance; verify the entrance on site before production navigation."
-new-lecture-theatre,https://mapcarta.com/W956538226,OSM building feature reference point,provisional,"OpenStreetMap way 956538226; published feature coordinate 5.12211,-1.29578. A separate mapped NLT node exists nearby; entrance not confirmed."
-science-market,https://exploreghanaguide.com/directory/training/cape-coast/science-market,Overture Maps place record,provisional,"Published coordinate 5.11512,-1.29261; listed open-data confidence 0.68. Not an entrance coordinate and should be checked against UCC campus context."
-calc,https://mapcarta.com/W441629165,OSM building feature reference point,provisional,OpenStreetMap way 441629165; published feature coordinate 5.11952,-1.29234. CALC building feature, not verified entrance.
-auditorium-900,https://mapcarta.com/N12269841275,OSM mapped conference-centre point,provisional,OpenStreetMap node 12269841275; published coordinate 5.11943,-1.29207. Not a verified entrance.
-school-of-business,https://mapcarta.com/N11953683069,OSM mapped college point,provisional,OpenStreetMap node 11953683069; published coordinate 5.12081,-1.29497. Not a verified entrance.
-science-gardens,https://exploreghanaguide.com/directory/event-venues/cape-coast/science-gardens,Overture Maps place record,provisional,Published coordinate 5.11678,-1.29422; open-data confidence 0.65. Place existence confidence, not entrance accuracy.
-amissah-arthur-language-centre,https://mapcarta.com/W442833346,OSM building feature reference point,provisional,OpenStreetMap way 442833346; published feature coordinate 5.11916,-1.29480. Not a verified entrance.
-casley-hayford-hall,https://mapcarta.com/N4714336300,OSM mapped hostel point,provisional,OpenStreetMap node 4714336300; published coordinate 5.11670,-1.28424. Hall feature point, not a verified pedestrian gate.
-kwame-nkrumah-hall,https://mapcarta.com/N4714336297,OSM mapped hostel point,provisional,OpenStreetMap node 4714336297; published coordinate 5.11626,-1.28057. Hall feature point, not a verified pedestrian gate.
-valco-hall,https://mapcarta.com/N4714336298,OSM mapped hostel point,provisional,OpenStreetMap node 4714336298; published coordinate 5.11588,-1.28250. Hall feature point, not a verified pedestrian gate.
-university-hospital,https://mapcarta.com/W786198572,OSM hospital building feature reference point,provisional,OpenStreetMap way 786198572; published feature coordinate 5.10518,-1.28284. Not a verified pedestrian entrance.
-adehye-hall,https://mapcarta.com/W422309522,OSM mapped hostel/building feature,provisional,OpenStreetMap way 422309522; published feature coordinate 5.10536,-1.28619. Not a verified hall gate.
-oguaa-hall,https://mapcarta.com/W441626764,OSM building feature reference point,provisional,OpenStreetMap way 441626764; published feature coordinate 5.10415,-1.28637. One of several mapped hall blocks; not a verified entrance.
-sports-complex,https://mapcarta.com/N12169613793,OSM mapped park point,provisional,OpenStreetMap node 12169613793; published coordinate 5.10356,-1.28264. Represents mapped sports complex park area, not a specific entrance.
-university-press,https://mapcarta.com/W528970217,OSM building feature reference point,provisional,OpenStreetMap way 528970217; published coordinate 5.10473,-1.28496. Mapped as UCC Printing Press; confirm this matches the project's University Press label.
-old-library-parking,https://mapcarta.com/N5484515306,OSM parking point,provisional,OpenStreetMap node 5484515306; published coordinate 5.10445,-1.28393. This is the parking lot, not the Old Library building.
+west-gate,https://gh.near-place.com/ucc-west-gate-cape-coast-takoradi-road-cape-coast,third-party mapped gate coordinate,provisional,"Published point 5.101478,-1.2842199 for UCC West Gate. Third-party mapped; field-check actual pedestrian entrance."
+area-kwaprow,https://mapcarta.com/16942896,OpenStreetMap locality reference,provisional,"Kwaprow locality point 5.12421,-1.30193; area reference only, not a hostel or street entrance."
+area-apewosika,https://mapcarta.com/N2145887396,OpenStreetMap suburb reference,provisional,"Apewosika suburb point 5.10591,-1.28811; area reference only."
+landmark-amamoma-community-centre,https://mapcarta.com/N8138062794,OpenStreetMap mapped community centre,provisional,"Mapped point 5.11236,-1.29356."
+hostel-white,https://mapcarta.com/W530761270,OpenStreetMap mapped hostel,provisional,"White Hostel, Amamoma; mapped point 5.10879,-1.3001."
+hostel-jodok,https://mapcarta.com/N6510986099,OpenStreetMap mapped hostel,provisional,"Jodok Hostel; mapped point 5.11254,-1.29155."
+hostel-juliborn,https://mapcarta.com/W530764406,OpenStreetMap mapped hostel/building,provisional,"Juliborn Hostel; mapped point 5.10869,-1.2971."
+hostel-florence,https://mapcarta.com/N7413530759,OpenStreetMap mapped hostel,provisional,"Florence Hostel; mapped point 5.10852,-1.29446."
+hostel-haroderb,https://mapcarta.com/N12033780969,OpenStreetMap mapped hostel,provisional,"Haroderb Hostel on Amamoma Road; mapped point 5.10755,-1.29439."
+hostel-ayensu-plaza,https://mapcarta.com/W1137887287,OpenStreetMap mapped hostel,provisional,"Ayensu Plaza Hostel; mapped point 5.11518,-1.29866."
+landmark-old-site-shuttle,https://mapcarta.com/N7257817593,OpenStreetMap mapped bus station,provisional,"Old Site Shuttle Station; mapped point 5.10543,-1.28583."
+landmark-kwaprow-park,https://mapcarta.com/W441986257,OpenStreetMap mapped sports pitch,provisional,"Kwaprow Park; mapped point 5.12411,-1.29771."
