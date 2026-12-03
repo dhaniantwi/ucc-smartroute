@@ -143,12 +143,12 @@ function initMap() {
   map = new maplibregl.Map({
     container: "map",
     style: "https://tiles.openfreemap.org/styles/liberty",
-    center: [-1.2888, 5.1128],
-    zoom: 12.8,
+    center: [-1.2875, 5.1115],
+    zoom: 12.2,
     pitch: 22,
     bearing: -18,
     maxPitch: 60,
-    minZoom: 12,
+    minZoom: 10.8,
     maxZoom: 20,
     attributionControl: { compact: true }
   });
@@ -183,11 +183,26 @@ function showCampusLocations() {
     campusMarkers.push(marker);
   });
   if (campusLocations.length) {
-    const bounds = campusLocations.reduce((result, location) => result.extend([location.longitude, location.latitude]),
+    const campusBounds = campusLocations.reduce((result, location) => result.extend([location.longitude, location.latitude]),
       new maplibregl.LngLatBounds([campusLocations[0].longitude, campusLocations[0].latitude],
                                   [campusLocations[0].longitude, campusLocations[0].latitude]));
-    map.setMaxBounds(bounds.toArray());
-    map.fitBounds(bounds, { padding: { top: 90, right: 80, bottom: 90, left: 80 }, maxZoom: 16, pitch: is3DView ? 55 : 0, bearing: is3DView ? -18 : 0, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2300, easing: t => 1 - Math.pow(1 - t, 3) });
+    // Keep a generous movement buffer around both UCC sites so users can pan
+    // beyond the outermost pins and follow the approaches to the campus gates.
+    const southWest = campusBounds.getSouthWest();
+    const northEast = campusBounds.getNorthEast();
+    const campusNavigationBounds = new maplibregl.LngLatBounds(
+      [southWest.lng - 0.0045, southWest.lat - 0.0035],
+      [northEast.lng + 0.0045, northEast.lat + 0.0035]
+    );
+    map.setMaxBounds(campusNavigationBounds.toArray());
+    map.fitBounds(campusNavigationBounds, {
+      padding: { top: 64, right: 64, bottom: 64, left: 64 },
+      maxZoom: 14.8,
+      pitch: is3DView ? 42 : 0,
+      bearing: is3DView ? -18 : 0,
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2300,
+      easing: t => 1 - Math.pow(1 - t, 3)
+    });
   }
 }
 
