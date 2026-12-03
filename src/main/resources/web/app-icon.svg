@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">UCC SmartRoute</title>
+  <defs>
+    <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102d4f"/><stop offset="1" stop-color="#071a30"/></linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#18c4b4"/><stop offset="1" stop-color="#079b9a"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#navy)"/>
+  <path d="M102 337 C168 302 220 324 275 382 C320 430 341 378 352 326 C362 277 394 250 438 247" fill="none" stroke="#031426" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+  <path d="M102 329 C168 294 220 316 275 374 C320 422 341 370 352 318 C362 269 394 242 438 239" fill="none" stroke="url(#teal)" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <g stroke="#fff" stroke-width="9">
+    <circle cx="102" cy="329" r="29" fill="#f6b82f"/>
+    <circle cx="275" cy="374" r="29" fill="#f6b82f"/>
+    <circle cx="438" cy="239" r="29" fill="#f6b82f"/>
+  </g>
+  <path d="M256 48c-70 0-126 56-126 126 0 91 126 204 126 204s126-113 126-204c0-70-56-126-126-126z" fill="#fff"/>
+  <circle cx="256" cy="174" r="55" fill="url(#teal)"/>
+</svg>
