@@ -55,7 +55,7 @@ public final class SmartRouteServer {
                         + ",\"latitude\":" + location.latitude()
                         + ",\"longitude\":" + location.longitude()
                         + ",\"site\":" + quote(location.latitude() < 5.11 ? "old" : "new")
-                        + ",\\"type\\":" + quote(locationType(location.id())) + "}")
+                        + ",\"type\":" + quote(locationType(location.id())) + "}")
                 .collect(Collectors.joining(",", "[", "]"));
         sendJson(exchange, 200, json);
     }
