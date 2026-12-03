@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "UCC SmartRoute",
+  "short_name": "SmartRoute",
+  "description": "Navigate the University of Cape Coast campus and explore graph-based walking routes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#102d4f",
+  "theme_color": "#102d4f",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
