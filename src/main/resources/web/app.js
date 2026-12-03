@@ -34,7 +34,7 @@ function setupAutocomplete(input) {
     } else matches.forEach(location => {
       const option = document.createElement("button"); option.type = "button"; option.className = "suggestion-option"; option.setAttribute("role", "option"); option.setAttribute("aria-selected", "false");
       const name = document.createElement("span"); name.textContent = location.name;
-      const site = document.createElement("small"); site.textContent = (location.type || "Campus location") + " · " + (location.site === "old" ? "Old Site / Southern area" : "New Site / Northern area");
+      const site = document.createElement("small"); site.textContent = (location.type || "Campus location") + " · " + (location.site === "old" ? "Old Site / Southern area" : location.site === "nearby" ? "Cape Coast / nearby" : "New Site / Northern area");
       option.append(name, site); option.addEventListener("mousedown", event => event.preventDefault()); option.addEventListener("click", () => choose(location)); menu.appendChild(option);
     });
     menu.classList.add("open"); input.setAttribute("aria-expanded", "true"); activeIndex = -1;
