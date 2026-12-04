@@ -448,7 +448,18 @@ async function loadLocations(){
     if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";algorithmStart.value="Sam Jonah Library";}
     showCampusLocations();renderDirectory();renderSavedPlaces();applySharedLocationQuery();setNotice("Campus, nearby hostels and Cape Coast landmarks loaded. Search by name to choose a starting point or destination.");
     byId("map-subtitle").textContent=campusLocations.length+" campus, hostel and town places · 3D perspective";
-  }catch(error){setNotice(error.message);setError(error.message);}
+  }catch(error){
+    const offlinePackage = await readOfflinePackage();
+    if (offlinePackage && Array.isArray(offlinePackage.locations)) {
+      campusLocations = offlinePackage.locations;
+      [fromSelect,toSelect,algorithmStart].forEach(setupAutocomplete);
+      if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";algorithmStart.value="Sam Jonah Library";}
+      showCampusLocations();renderDirectory();renderSavedPlaces();applySharedLocationQuery();
+      setNotice("Offline campus package loaded. Directory and campus markers are available; live walking directions and online map imagery still need internet.");
+      byId("map-subtitle").textContent=campusLocations.length+" downloaded campus and nearby places · offline data";
+      updateOfflinePackageControls(offlinePackage);
+    } else {setNotice(error.message);setError(error.message);}
+  }
 }
 
 async function findRoute(){
@@ -572,6 +583,101 @@ async function runDijkstra() {
       +"\n\nTotal graph weight: "+Math.round(data.totalWeightMetres)+" m\n\nIMPORTANT: "+data.dataStatus+". This algorithm result is a classroom graph demonstration, not the mapped walking route.";
     renderAlgorithmSequence(data.locations,"DIJKSTRA");
   } catch(error) {byId("algorithm-output").textContent=error.message+"\n\nThe current graph may not contain a verified connection between these locations.";}
+}
+
+const OFFLINE_DB_NAME = "ucc-smartroute-offline";
+const OFFLINE_DB_VERSION = 1;
+const OFFLINE_STORE = "packages";
+const OFFLINE_PACKAGE_KEY = "ucc-campus";
+
+function openOfflineDatabase() {
+  return new Promise((resolve,reject) => {
+    if (!("indexedDB" in window)) { reject(new Error("This browser does not support offline package storage.")); return; }
+    const request = indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VERSION);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains(OFFLINE_STORE)) database.createObjectStore(OFFLINE_STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open offline storage."));
+  });
+}
+async function writeOfflinePackage(packageData) {
+  const database = await openOfflineDatabase();
+  try {
+    await new Promise((resolve,reject) => {
+      const transaction = database.transaction(OFFLINE_STORE,"readwrite");
+      transaction.objectStore(OFFLINE_STORE).put(packageData,OFFLINE_PACKAGE_KEY);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("Could not save offline package."));
+      transaction.onabort = () => reject(transaction.error || new Error("Offline package save was cancelled."));
+    });
+  } finally { database.close(); }
+}
+async function readOfflinePackage() {
+  try {
+    const database = await openOfflineDatabase();
+    try {
+      return await new Promise((resolve,reject) => {
+        const request = database.transaction(OFFLINE_STORE,"readonly").objectStore(OFFLINE_STORE).get(OFFLINE_PACKAGE_KEY);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+    } finally { database.close(); }
+  } catch (error) { console.warn("Offline package storage unavailable:",error); return null; }
+}
+async function deleteOfflinePackage() {
+  const database = await openOfflineDatabase();
+  try {
+    await new Promise((resolve,reject) => {
+      const transaction = database.transaction(OFFLINE_STORE,"readwrite");
+      transaction.objectStore(OFFLINE_STORE).delete(OFFLINE_PACKAGE_KEY);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("Could not remove offline package."));
+    });
+  } finally { database.close(); }
+}
+function updateOfflinePackageControls(packageData) {
+  const downloadButton=byId("download-offline-package");
+  const removeButton=byId("remove-offline-package");
+  if (!downloadButton || !removeButton) return;
+  if (packageData) {
+    downloadButton.textContent="Update UCC offline package";
+    removeButton.classList.remove("hidden");
+    const manifest=packageData.manifest||{};
+    setNotice("UCC offline package saved · "+(manifest.locationCount||packageData.locations.length)+" places · "+(manifest.edgeCount||packageData.edges?.length||0)+" graph connections. Map imagery and live pedestrian directions remain online features.");
+  } else {
+    downloadButton.textContent="Download UCC offline package";
+    removeButton.classList.add("hidden");
+  }
+}
+async function downloadOfflinePackage() {
+  const button=byId("download-offline-package");
+  button.disabled=true;button.textContent="Preparing package…";
+  try {
+    const response=await fetch("/api/offline-package",{cache:"no-store"});
+    if(!response.ok) throw new Error("The UCC offline package could not be downloaded. Check your connection and try again.");
+    const packageData=await response.json();
+    if(!packageData.manifest || packageData.manifest.packageId!=="ucc-campus" || packageData.manifest.schemaVersion!==1
+      || !Array.isArray(packageData.locations) || !Array.isArray(packageData.edges)
+      || packageData.locations.length!==packageData.manifest.locationCount
+      || packageData.edges.length!==packageData.manifest.edgeCount) {
+      throw new Error("The downloaded campus package failed validation. Your previous saved package has been kept.");
+    }
+    await writeOfflinePackage(packageData);
+    updateOfflinePackageControls(packageData);
+    setNotice("UCC offline package saved on this device: "+packageData.locations.length+" places and "+packageData.edges.length+" graph connections. Graph weights are demonstration data; live walking directions and map imagery still require internet.");
+  } catch(error) { setNotice(error.message); }
+  finally { button.disabled=false; const saved=await readOfflinePackage();button.textContent=saved?"Update UCC offline package":"Download UCC offline package"; }
+}
+async function initialiseOfflinePackageControls() {
+  const saved=await readOfflinePackage();
+  updateOfflinePackageControls(saved);
+  byId("download-offline-package").addEventListener("click",downloadOfflinePackage);
+  byId("remove-offline-package").addEventListener("click",async()=>{
+    try { await deleteOfflinePackage();updateOfflinePackageControls(null);setNotice("The UCC offline package has been removed from this device."); }
+    catch(error) { setNotice(error.message); }
+  });
 }
 
 let deferredInstallPrompt=null;
