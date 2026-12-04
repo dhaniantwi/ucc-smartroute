@@ -98,7 +98,7 @@ public final class OpenStreetMapPedestrianRouter {
                 try {
                     JsonNode alternateTrip = alternate.has("trip") ? alternate.path("trip") : alternate;
                     PedestrianRoute parsed = parseTrip(alternateTrip, startPoint, endPoint);
-                    alternatives.add(new AlternativeRoute(parsed.geometry(), parsed.distanceMetres(),
+                    if (!parsed.geometry().equals(primary.geometry())) alternatives.add(new AlternativeRoute(parsed.geometry(), parsed.distanceMetres(),
                             parsed.durationSeconds(), parsed.instructions(),
                             parsed.startOffsetMetres(), parsed.endOffsetMetres()));
                 } catch (IOException ignored) {
