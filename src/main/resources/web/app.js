@@ -264,6 +264,7 @@ function initMap() {
 
 function showCampusLocations() {
   campusMarkers.forEach(marker => marker.remove());
+  if (!map || !window.maplibregl) return;
   campusMarkers = [];
   if (map && map.isStyleLoaded()) {
     const features=campusLocations.map(location=>({type:"Feature",properties:{id:location.id,name:location.name,category:location.category||location.type||"Campus facility"},geometry:{type:"Point",coordinates:[location.longitude,location.latitude]}}));
@@ -482,7 +483,7 @@ function createDirectoryItem(location,showDistance=false) {
   main.append(name,meta);
   const actions=document.createElement("div");actions.className="directory-item-actions";
   const makeButton=(label,handler,extra="")=>{const button=document.createElement("button");button.type="button";button.textContent=label;if(extra)button.className=extra;button.addEventListener("click",handler);actions.appendChild(button);};
-  makeButton("Start",()=>{fromSelect.value=location.name;byId("journey-mode-manual").checked=true;updateJourneyMode();map.flyTo({center:[location.longitude,location.latitude],zoom:16.5,pitch:is3DView?55:0,duration:900});});
+  makeButton("Start",()=>{fromSelect.value=location.name;byId("journey-mode-manual").checked=true;updateJourneyMode();if(map)map.flyTo({center:[location.longitude,location.latitude],zoom:16.5,pitch:is3DView?55:0,duration:900});});
   makeButton("Destination",()=>{toSelect.value=location.name;map.flyTo({center:[location.longitude,location.latitude],zoom:16.5,pitch:is3DView?55:0,duration:900});});
   const saved=readSavedPlaces().includes(location.id);
   makeButton(saved?"★ Saved":"☆ Save",()=>savePlace(location.id),saved?"is-saved":"");
@@ -524,10 +525,11 @@ function applySharedLocationQuery() {
   const params=new URLSearchParams(window.location.search);
   const place=params.get("place"),from=params.get("from"),to=params.get("to");
   const find=id=>campusLocations.find(location=>location.id===id);
-  if(place){const location=find(place);if(location){toSelect.value=location.name;map.flyTo({center:[location.longitude,location.latitude],zoom:16.5,pitch:is3DView?55:0,duration:0});}}
+  if(place){const location=find(place);if(location){toSelect.value=location.name;if(map)map.flyTo({center:[location.longitude,location.latitude],zoom:16.5,pitch:is3DView?55:0,duration:0});}}
   if(from&&to){const origin=find(from),destination=find(to);if(origin&&destination){fromSelect.value=origin.name;toSelect.value=destination.name;}}
 }
 async function shareCurrentRoute() {
+  if(byId("journey-mode-gps").checked){byId("geometry-note").textContent="GPS-origin routes cannot be shared as a fixed route. Switch to a selected campus starting point to share a route.";return;}
   const from=selectedLocationId(fromSelect),to=selectedLocationId(toSelect);
   if(!from||!to){byId("geometry-note").textContent="To share a route, choose both a saved campus starting point and destination. GPS-origin routes cannot be shared as a fixed route.";return;}
   const url=new URL(window.location.href);url.search="";url.searchParams.set("from",from);url.searchParams.set("to",to);
@@ -579,5 +581,6 @@ byId("directory-category").addEventListener("change",()=>{directoryOverride=null
 byId("find-nearby").addEventListener("click",findNearbyPlaces);
 byId("share-route").addEventListener("click",shareCurrentRoute);
 document.addEventListener("click",event=>{if(!event.target.closest(".autocomplete"))document.querySelectorAll(".suggestions.open").forEach(menu=>menu.classList.remove("open"));});
-initMap();
+try { initMap(); } catch(error) { console.warn("Interactive map unavailable; keeping the campus directory available.",error); setNotice("Map imagery is unavailable. You can still browse cached campus places and saved locations."); }
 loadLocations();
+registerOfflineSupport();
