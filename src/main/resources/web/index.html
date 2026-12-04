@@ -39,14 +39,33 @@
         <div class="panel-heading"><span class="step-icon">↗</span><div><h2>Route details</h2><p>Your trip summary and walking steps.</p></div></div>
         <div id="route-empty" class="empty-state"><span class="empty-icon">⌖</span><p>Your directions will appear here when a route is available.</p></div>
         <div id="route-result" class="hidden">
-          <div class="distance-card"><strong id="distance">—</strong><span id="distance-label">ESTIMATED WALKING DISTANCE</span></div>
+          <div class="distance-card"><strong id="distance">—</strong><span id="distance-label">OPENSTREETMAP WALKING DISTANCE</span><div class="route-duration"><strong id="duration">—</strong><span>ESTIMATED WALKING TIME</span></div></div>
           <ol id="route-steps" class="route-steps"></ol>
           <div id="walking-directions-panel" class="walking-directions-panel hidden">
             <h3>Walking directions</h3>
             <ol id="walking-instructions" class="walking-instructions"></ol>
           </div>
           <p id="geometry-note" class="fine-print"></p>
+          <button id="share-route" class="outline-button" type="button">Share this route</button>
         </div>
+      </section>
+
+      <section class="panel directory-panel">
+        <div class="panel-heading"><span class="step-icon">⌕</span><div><h2>Explore campus</h2><p>Find facilities, hostels and nearby places.</p></div></div>
+        <label for="directory-search">SEARCH LOCATIONS</label>
+        <input id="directory-search" type="search" placeholder="Search buildings, halls, hostels…">
+        <label for="directory-category">CATEGORY</label>
+        <select id="directory-category">
+          <option value="all">All places</option>
+          <option>Academic</option><option>Accommodation</option><option>Administration</option>
+          <option>Library</option><option>Health</option><option>Food and shopping</option>
+          <option>Worship</option><option>Landmark</option><option>Neighbourhood</option><option>Campus facility</option>
+        </select>
+        <div class="directory-actions"><button id="find-nearby" class="secondary-button" type="button">Find places near me</button></div>
+        <p id="nearby-status" class="fine-print" aria-live="polite"></p>
+        <div id="directory-list" class="directory-list" aria-live="polite"></div>
+        <div class="saved-heading"><strong>Saved places</strong><span>Only stored on this device</span></div>
+        <div id="saved-list" class="directory-list saved-list"></div>
       </section>
 
       <section class="panel algorithm-panel">
