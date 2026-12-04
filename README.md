@@ -59,7 +59,7 @@ The browser API includes:
 - `GET /api/locations` — searchable directory metadata and categories.
 - `GET /api/nearby?lat=LAT&lon=LON&limit=8` — nearest listed places by straight-line distance.
 - `GET /api/shortest-path?from=LOCATION_ID&to=LOCATION_ID` — Dijkstra on the demonstration weighted graph.
-- `GET /api/route?from=LOCATION_ID&to=LOCATION_ID`
+- `GET /api/route?from=LOCATION_ID&to=LOCATION_ID` — validated primary walking route plus any alternatives returned by the pedestrian provider.
 - `GET /api/traversal?algorithm=bfs&start=LOCATION_ID`
 - `GET /api/traversal?algorithm=dfs&start=LOCATION_ID`
 - `GET /api/demo`
