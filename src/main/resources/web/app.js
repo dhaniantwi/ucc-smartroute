@@ -270,7 +270,7 @@ function showCampusLocations() {
     element.className = "campus-marker " + (location.site === "old" ? "site-old" : "site-north");
     element.setAttribute("aria-label", location.name);
     const popup = new maplibregl.Popup({ offset: 18, closeButton: true })
-      .setHTML("<strong>" + escapeHtml(location.name) + "</strong><br><small>" + escapeHtml(location.type || "Campus location") + "</small>");
+      .setHTML("<strong>" + escapeHtml(location.name) + "</strong><br><small>" + escapeHtml(location.category || location.type || "Campus location") + " · " + escapeHtml(location.area || "UCC campus") + "</small>");
     const marker = new maplibregl.Marker({ element, anchor: "bottom" })
       .setLngLat([location.longitude, location.latitude])
       .setPopup(popup)
