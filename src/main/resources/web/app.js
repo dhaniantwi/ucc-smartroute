@@ -133,6 +133,69 @@ function add3DBuildings() {
   }, firstSymbol ? firstSymbol.id : undefined);
 }
 
+
+function addCampusDetailLayers() {
+  const style = map.getStyle();
+  if (!style.sources || !style.sources.openmaptiles) return;
+  const firstSymbol = style.layers.find(layer => layer.type === "symbol");
+  const before = firstSymbol ? firstSymbol.id : undefined;
+
+  // Give mapped roads a subtle outer edge and a clean inner surface.
+  // These are styling layers over real OSM road geometry, not invented roads.
+  if (!map.getLayer("ucc-road-casings")) {
+    map.addLayer({
+      id: "ucc-road-casings",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "track", "path", "pedestrian", "footway", "cycleway"]]],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": ["match", ["get", "class"],
+          ["motorway", "trunk", "primary"], "#c5a77e",
+          ["path", "pedestrian", "footway", "cycleway"], "#b9a982",
+          "#c9c3b5"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 15, 2.8, 18, 8.5],
+        "line-opacity": 0.9
+      }
+    }, before);
+  }
+  if (!map.getLayer("ucc-road-surfaces")) {
+    map.addLayer({
+      id: "ucc-road-surfaces",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "transportation",
+      filter: ["in", ["get", "class"], ["literal", ["motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service", "track", "path", "pedestrian", "footway", "cycleway"]]],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": ["match", ["get", "class"],
+          ["motorway", "trunk", "primary"], "#f4dfbd",
+          ["path", "pedestrian", "footway", "cycleway"], "#e4d7b8",
+          "#fffdf7"],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.45, 15, 1.9, 18, 6.2],
+        "line-opacity": 0.98
+      }
+    }, before);
+  }
+
+  // Thin footprint edges make individual 3D blocks easier to distinguish.
+  if (!map.getLayer("ucc-building-footprint-edges")) {
+    map.addLayer({
+      id: "ucc-building-footprint-edges",
+      type: "line",
+      source: "openmaptiles",
+      "source-layer": "building",
+      minzoom: 13.2,
+      paint: {
+        "line-color": "#8e806d",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.25, 17, 0.9],
+        "line-opacity": 0.62
+      }
+    }, before);
+  }
+}
+
 function setSatelliteMode(enabled) {
   if (!map || !map.isStyleLoaded()) return;
   const satelliteLayerId = 'ucc-satellite-imagery-layer';
@@ -188,10 +251,11 @@ function initMap() {
   map.on("load", () => {
     applyCampusPalette();
     add3DBuildings();
-    setNotice("Enhanced 3D view enabled with terrain shading, detailed building extrusions and clearer roads. Building heights depend on available OpenStreetMap data.");
+    addCampusDetailLayers();
+    setNotice("3D campus view enabled with raised building footprints, clearer road edges and more detailed pathways. Building detail depends on OpenStreetMap coverage.");
   });
   map.on("styledata", () => {
-    if (is3DView && map.isStyleLoaded()) add3DBuildings();
+    if (is3DView && map.isStyleLoaded()) { add3DBuildings(); addCampusDetailLayers(); }
   });
   map.on("error", event => {
     if (event && event.error) console.warn("Map rendering notice:", event.error.message);
@@ -323,7 +387,7 @@ function updateMapView() {
   byId("map-tag").textContent = satelliteMode ? "REAL CAMPUS IMAGERY" : (is3DView ? "3D CAMPUS VIEW" : "2D CAMPUS VIEW");
   byId("map-subtitle").textContent = is3DView ? "Tilted 3D campus map · Rotate and zoom to explore" : "2D campus map · Select locations to plan a route";
   if (!satelliteMode) setNotice(is3DView
-    ? "Enhanced 3D perspective enabled. Terrain relief, shaded building sides and clearer road/path detail are active."
+    ? "Enhanced 3D perspective enabled. Raised buildings, outlined footprints and clearer road/path detail are active."
     : "2D top-down view enabled. Switch back to 3D to explore the campus in perspective.");
 }
 
