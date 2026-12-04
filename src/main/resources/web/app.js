@@ -1,7 +1,6 @@
 const byId = id => document.getElementById(id);
 const fromSelect = byId("from");
 const toSelect = byId("to");
-const algorithmStart = byId("algorithm-start");
 let campusLocations = [];
 let routeMarker = null;
 let gpsMarker = null;
@@ -207,7 +206,18 @@ function setSatelliteMode(enabled) {
       attribution: 'Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community'
     });
     const firstSymbol = map.getStyle().layers.find(layer => layer.type === 'symbol');
-    map.addLayer({ id: satelliteLayerId, type: 'raster', source: 'ucc-satellite-imagery', paint: { 'raster-opacity': 1 } }, firstSymbol ? firstSymbol.id : undefined);
+    map.addLayer({
+      id: satelliteLayerId, type: 'raster', source: 'ucc-satellite-imagery',
+      paint: {
+        'raster-opacity': 1,
+        'raster-brightness-min': 0.02,
+        'raster-brightness-max': 0.98,
+        'raster-contrast': 0.12,
+        'raster-saturation': 0.08,
+        'raster-fade-duration': 0,
+        'raster-resampling': 'linear'
+      }
+    }, firstSymbol ? firstSymbol.id : undefined);
   }
   if (enabled) {
     satelliteOriginalVisibility.clear();
@@ -226,6 +236,9 @@ function setSatelliteMode(enabled) {
     map.setLayoutProperty(satelliteLayerId, 'visibility', 'none');
   }
   satelliteMode = enabled;
+  // A top-down camera avoids the perspective compression that can make
+  // aerial tiles look softer when the map is tilted.
+  map.easeTo({ pitch: enabled ? 0 : (is3DView ? 50 : 0), bearing: enabled ? 0 : (is3DView ? -24 : 0), duration: 450 });
   const button = byId('satellite-toggle');
   button.textContent = enabled ? 'Satellite: On' : 'Satellite view';
   button.setAttribute('aria-pressed', String(enabled));
@@ -444,15 +457,15 @@ function clearRouteDetails(){clearRoute();byId("route-result").classList.add("hi
 async function loadLocations(){
   try{
     const response=await fetch("/api/locations");if(!response.ok)throw new Error("Could not load campus locations.");
-    campusLocations=await response.json();[fromSelect,toSelect,algorithmStart].forEach(setupAutocomplete);
-    if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";algorithmStart.value="Sam Jonah Library";}
+    campusLocations=await response.json();[fromSelect,toSelect].forEach(setupAutocomplete);
+    if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";}
     showCampusLocations();renderDirectory();renderSavedPlaces();applySharedLocationQuery();setNotice("Campus, nearby hostels and Cape Coast landmarks loaded. Search by name to choose a starting point or destination.");
     byId("map-subtitle").textContent=campusLocations.length+" campus, hostel and town places · 3D perspective";
   }catch(error){
     const offlinePackage = await readOfflinePackage();
     if (offlinePackage && Array.isArray(offlinePackage.locations)) {
       campusLocations = offlinePackage.locations;
-      [fromSelect,toSelect,algorithmStart].forEach(setupAutocomplete);
+      [fromSelect,toSelect].forEach(setupAutocomplete);
       if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";algorithmStart.value="Sam Jonah Library";}
       showCampusLocations();renderDirectory();renderSavedPlaces();applySharedLocationQuery();
       setNotice("Offline campus package loaded. Directory and campus markers are available; live walking directions and online map imagery still need internet.");
@@ -475,24 +488,6 @@ async function findRoute(){
   }catch(error){clearRouteDetails();setError(error.message);setNotice(error.message);}
   finally{button.disabled=false;button.innerHTML='Find walking route <span>→</span>';}
 }
-
-function renderAlgorithmSequence(items,algorithm) {
-  const container=byId("algorithm-visual");if(!container)return;container.innerHTML="";
-  const heading=document.createElement("div");heading.className="algorithm-visual-heading";heading.textContent=algorithm+" VISIT ORDER";container.appendChild(heading);
-  const sequence=document.createElement("div");sequence.className="algorithm-sequence";
-  (items||[]).forEach((item,index)=>{const chip=document.createElement("span");chip.className="algorithm-node";chip.style.animationDelay=(index*45)+"ms";chip.textContent=(index+1)+". "+item.name;sequence.appendChild(chip);});
-  container.appendChild(sequence);
-}
-async function runTraversal(algorithm){
-  const start=selectedLocationId(algorithmStart);if(!start){byId("algorithm-output").textContent="Choose a starting location from the suggestions.";return;}
-  try{const response=await fetch("/api/traversal?algorithm="+algorithm+"&start="+encodeURIComponent(start));const data=await response.json();if(!response.ok)throw new Error(data.error||"Traversal failed.");
-    const title=algorithm.toUpperCase()==="BFS"?"BREADTH-FIRST SEARCH":"DEPTH-FIRST SEARCH";
-    byId("algorithm-output").textContent=title+"\nVisited "+data.visited.length+" connected location(s):\n"+data.visited.map(item=>item.name).join(" → ")+"\n\nThe traversal follows the illustrative connected campus graph.";
-    renderAlgorithmSequence(data.visited,algorithm.toUpperCase());
-  }catch(error){byId("algorithm-output").textContent=error.message;}
-}
-async function runDemo(){try{const response=await fetch("/api/demo");const data=await response.json();byId("algorithm-output").textContent=data.report;clearRoute();setNotice("Illustrative algorithm demo uses a separate sample graph, not verified UCC paths.");}catch(error){byId("algorithm-output").textContent=error.message;}}
-
 
 let directoryOverride = null;
 const savedPlaceKey = "ucc-smartroute-saved-places";
@@ -573,18 +568,6 @@ async function shareCurrentRoute() {
   const url=new URL(window.location.href);url.search="";url.searchParams.set("from",from);url.searchParams.set("to",to);
   shareText("UCC SmartRoute walking directions",url.toString());
 }
-async function runDijkstra() {
-  const from=selectedLocationId(fromSelect),to=selectedLocationId(toSelect);
-  if(!from||!to){byId("algorithm-output").textContent="Choose a starting point and destination in Directions first.";return;}
-  try {
-    const response=await fetch("/api/shortest-path?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to));
-    const data=await response.json();if(!response.ok)throw new Error(data.error||"Dijkstra could not find a path.");
-    byId("algorithm-output").textContent="DIJKSTRA · WEIGHTED GRAPH\n"+data.locations.map((item,index)=>(index+1)+". "+item.name).join("\n")
-      +"\n\nTotal graph weight: "+Math.round(data.totalWeightMetres)+" m\n\nIMPORTANT: "+data.dataStatus+". This algorithm result is a classroom graph demonstration, not the mapped walking route.";
-    renderAlgorithmSequence(data.locations,"DIJKSTRA");
-  } catch(error) {byId("algorithm-output").textContent=error.message+"\n\nThe current graph may not contain a verified connection between these locations.";}
-}
-
 const OFFLINE_DB_NAME = "ucc-smartroute-offline";
 const OFFLINE_DB_VERSION = 1;
 const OFFLINE_STORE = "packages";
@@ -707,8 +690,6 @@ byId("satellite-toggle").addEventListener("click", () => setSatelliteMode(!satel
 const updateJourneyMode=()=>byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked);
 byId("journey-mode-gps").addEventListener("change",updateJourneyMode);byId("journey-mode-manual").addEventListener("change",updateJourneyMode);
 byId("swap").addEventListener("click",()=>{const value=fromSelect.value;fromSelect.value=toSelect.value;toSelect.value=value;});
-byId("run-bfs").addEventListener("click",()=>runTraversal("bfs"));byId("run-dfs").addEventListener("click",()=>runTraversal("dfs"));byId("run-demo").addEventListener("click",runDemo);
-byId("run-dijkstra").addEventListener("click",runDijkstra);
 byId("directory-search").addEventListener("input",()=>{directoryOverride=null;renderDirectory();});
 byId("directory-category").addEventListener("change",()=>{directoryOverride=null;renderDirectory();});
 byId("find-nearby").addEventListener("click",findNearbyPlaces);
