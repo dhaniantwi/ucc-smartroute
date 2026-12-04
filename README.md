@@ -19,12 +19,12 @@ The project now has two user interfaces powered by the same Java graph implement
 - Searchable campus directory with academic, accommodation, library, health, worship, landmark and other place categories.
 - GPS-based nearby-place discovery (straight-line proximity estimates are clearly labelled).
 - Device-local saved places and shareable place/route links.
-- Offline-friendly app shell and cached campus directory using a service worker.
+- Downloadable full-campus offline data package (campus directory and weighted graph) stored on the device; map imagery and live pedestrian routing still require internet.
 - Visual traversal sequence for BFS, DFS and Dijkstra demonstrations.
 
 ## Important campus-data integrity note
 
-The application currently lists 52 campus, hostel and nearby-place markers. Their coordinates are reference points and have not all been field-verified at the pedestrian entrance.
+The application currently lists 52 campus, hostel and nearby-place markers. The downloadable offline package contains these location records and the current weighted demonstration graph; it does not bundle hosted map tiles or live walking-route geometry. Their coordinates are reference points and have not all been field-verified at the pedestrian entrance.
 
 The current `connections.csv` contains a **demonstration weighted graph** for teaching and testing Dijkstra, BFS and DFS. Its edge weights are not independently surveyed walking distances and must not be presented as verified pedestrian links. The browser's live walking directions are requested separately from the OpenStreetMap-based Valhalla pedestrian router and are rejected when the returned route is too far from either selected endpoint.
 
@@ -56,7 +56,7 @@ Open `http://localhost:8080` in a browser. The server reads the same campus CSV 
 
 The browser API includes:
 - `GET /api/health`
-- `GET /api/locations` — searchable directory metadata and categories.
+- `GET /api/locations` — searchable directory metadata and categories.\n- `GET /api/offline-package` — one versioned JSON export containing all listed locations and deduplicated weighted graph edges for device-local offline use.
 - `GET /api/nearby?lat=LAT&lon=LON&limit=8` — nearest listed places by straight-line distance.
 - `GET /api/shortest-path?from=LOCATION_ID&to=LOCATION_ID` — Dijkstra on the demonstration weighted graph.
 - `GET /api/route?from=LOCATION_ID&to=LOCATION_ID` — validated primary walking route plus any alternatives returned by the pedestrian provider.
