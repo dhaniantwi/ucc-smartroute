@@ -85,9 +85,12 @@ public final class SmartRouteServer {
     }
 
     private static String locationArea(String id, double latitude) {
-        if (id.equals("landmark-old-site-shuttle") || latitude < 5.11) return "Old Site / Southern Campus";
-        if (id.startsWith("hostel-") || id.startsWith("area-") || id.startsWith("landmark-")) return "Cape Coast / nearby";
-        return "New Site / Northern Campus";
+        if (id.equals("landmark-old-site-shuttle")) return "Old Site / Southern Campus";
+        if (id.startsWith("hostel-") || id.startsWith("area-")
+                || id.equals("landmark-amamoma-community-centre") || id.equals("landmark-kwaprow-park")) {
+            return "Cape Coast / nearby";
+        }
+        return latitude < 5.11 ? "Old Site / Southern Campus" : "New Site / Northern Campus";
     }
 
     private void nearby(HttpExchange exchange) throws IOException {
