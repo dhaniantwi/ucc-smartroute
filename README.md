@@ -16,12 +16,19 @@ The project now has two user interfaces powered by the same Java graph implement
 - BFS and DFS traversal on the current campus graph.
 - Separate illustrative algorithm demonstration for classroom explanation.
 - Responsive browser layout for desktop and mobile screens.
+- Searchable campus directory with academic, accommodation, library, health, worship, landmark and other place categories.
+- GPS-based nearby-place discovery (straight-line proximity estimates are clearly labelled).
+- Device-local saved places and shareable place/route links.
+- Offline-friendly app shell and cached campus directory using a service worker.
+- Visual traversal sequence for BFS, DFS and Dijkstra demonstrations.
 
 ## Important campus-data integrity note
 
-The current campus CSV contains registered map markers only. The pedestrian-edge file intentionally contains no connections yet. Therefore, live route requests between different campus locations will report that no verified route is available until the team confirms the pedestrian walkway and its measured distance.
+The application currently lists 52 campus, hostel and nearby-place markers. Their coordinates are reference points and have not all been field-verified at the pedestrian entrance.
 
-Do not invent edges, distances, or GPS traces. The algorithm demonstration uses a separate synthetic sample graph and is clearly labelled as illustrative data only.
+The current `connections.csv` contains a **demonstration weighted graph** for teaching and testing Dijkstra, BFS and DFS. Its edge weights are not independently surveyed walking distances and must not be presented as verified pedestrian links. The browser's live walking directions are requested separately from the OpenStreetMap-based Valhalla pedestrian router and are rejected when the returned route is too far from either selected endpoint.
+
+Before claiming real campus-wide navigation accuracy, the team must field-verify building entrances, pedestrian paths, junctions and walked distances, then replace demonstration graph edges with reviewed records. Do not infer a walkway from two nearby map markers.
 
 ## Requirements
 
@@ -49,7 +56,9 @@ Open `http://localhost:8080` in a browser. The server reads the same campus CSV 
 
 The browser API includes:
 - `GET /api/health`
-- `GET /api/locations`
+- `GET /api/locations` — searchable directory metadata and categories.
+- `GET /api/nearby?lat=LAT&lon=LON&limit=8` — nearest listed places by straight-line distance.
+- `GET /api/shortest-path?from=LOCATION_ID&to=LOCATION_ID` — Dijkstra on the demonstration weighted graph.
 - `GET /api/route?from=LOCATION_ID&to=LOCATION_ID`
 - `GET /api/traversal?algorithm=bfs&start=LOCATION_ID`
 - `GET /api/traversal?algorithm=dfs&start=LOCATION_ID`
@@ -71,8 +80,8 @@ The service is configured to use Render's `PORT` environment variable. A deploym
 - **Vertex:** a campus place, identified by a unique ID and holding its name and geographic coordinates.
 - **Weighted edge:** a verified walkable connection between two vertices. Weight is walking distance in metres.
 - **Representation:** adjacency list, suitable for a sparse campus network.
-- **Shortest route:** Dijkstra's algorithm with a priority queue.
-- **Traversal demonstrations:** BFS and DFS.
+- **Academic graph:** Dijkstra with a priority queue, BFS with a queue, and DFS with a stack. Current campus edge weights are demonstration data pending field verification.
+- **Live walking route:** separate OpenStreetMap pedestrian routing with endpoint proximity checks; it does not treat demonstration graph edges as real walkways.
 
 ## Field data collection
 
