@@ -48,18 +48,18 @@ public final class SmartRouteServer {
 
     private void locations(HttpExchange exchange) throws IOException {
         if (!"GET".equals(exchange.getRequestMethod())) {
-            sendJson(exchange, 405, "{\\"error\\":\\"GET required\\"}");
+            sendJson(exchange, 405, "{" + quote("error") + ":" + quote("GET required") + "}");
             return;
         }
         String json = graph.getLocations().stream()
-                .map(location -> "{\\"id\\":" + quote(location.id())
-                        + ",\\"name\\":" + quote(location.name())
-                        + ",\\"latitude\\":" + location.latitude()
-                        + ",\\"longitude\\":" + location.longitude()
-                        + ",\\"site\\":" + quote(locationSite(location.id(), location.latitude()))
-                        + ",\\"type\\":" + quote(locationType(location.id()))
-                        + ",\\"category\\":" + quote(locationCategory(location.id(), location.name()))
-                        + ",\\"area\\":" + quote(locationArea(location.id(), location.latitude())) + "}")
+                .map(location -> "{" + quote("id") + ":" + quote(location.id())
+                        + "," + quote("name") + ":" + quote(location.name())
+                        + "," + quote("latitude") + ":" + location.latitude()
+                        + "," + quote("longitude") + ":" + location.longitude()
+                        + "," + quote("site") + ":" + quote(locationSite(location.id(), location.latitude()))
+                        + "," + quote("type") + ":" + quote(locationType(location.id()))
+                        + "," + quote("category") + ":" + quote(locationCategory(location.id(), location.name()))
+                        + "," + quote("area") + ":" + quote(locationArea(location.id(), location.latitude())) + "}")
                 .collect(Collectors.joining(",", "[", "]"));
         sendJson(exchange, 200, json);
     }
