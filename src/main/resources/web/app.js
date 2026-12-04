@@ -530,6 +530,7 @@ async function runDijkstra() {
     const data=await response.json();if(!response.ok)throw new Error(data.error||"Dijkstra could not find a path.");
     byId("algorithm-output").textContent="DIJKSTRA · WEIGHTED GRAPH\n"+data.locations.map((item,index)=>(index+1)+". "+item.name).join("\n")
       +"\n\nTotal graph weight: "+Math.round(data.totalWeightMetres)+" m\n\nIMPORTANT: "+data.dataStatus+". This algorithm result is a classroom graph demonstration, not the mapped walking route.";
+    renderAlgorithmSequence(data.locations,"DIJKSTRA");
   } catch(error) {byId("algorithm-output").textContent=error.message+"\n\nThe current graph may not contain a verified connection between these locations.";}
 }
 function registerOfflineSupport() {
