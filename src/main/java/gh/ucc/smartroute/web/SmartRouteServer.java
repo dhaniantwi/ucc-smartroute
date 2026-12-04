@@ -244,6 +244,7 @@ public final class SmartRouteServer {
                     + ",\"durationSeconds\":" + walkingRoute.durationSeconds()
                     + ",\"locations\":" + pathJson + ",\"geometry\":" + pointsJson
                     + ",\"maneuvers\":" + instructionsJson
+                    + ",\"alternatives\":" + alternativesJson
                     + ",\"simulated\":false,\"gpsStart\":" + gpsStart
                     + ",\"startOffsetMetres\":" + walkingRoute.startOffsetMetres()
                     + ",\"endOffsetMetres\":" + walkingRoute.endOffsetMetres()
