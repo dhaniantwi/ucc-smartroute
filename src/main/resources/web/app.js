@@ -406,7 +406,7 @@ function updateMapView() {
 function showRouteDetails(data) {
   byId("route-empty").classList.add("hidden"); byId("route-result").classList.remove("hidden");
   byId("distance").textContent=Math.round(data.distanceMetres)+" m"; byId("distance-label").textContent="OPENSTREETMAP WALKING DISTANCE · ENDPOINT-CHECKED";
-  const seconds=Math.max(0,Number(data.durationSeconds)||0); const mins=Math.max(1,Math.round(seconds/60)); byId("duration").textContent=seconds ? (mins>=60?Math.floor(mins/60)+" hr "+(mins%60)+" min":mins+" min") : "Unavailable";;
+  const seconds=Math.max(0,Number(data.durationSeconds)||0); const mins=Math.max(1,Math.round(seconds/60)); byId("duration").textContent=seconds ? (mins>=60?Math.floor(mins/60)+" hr "+(mins%60)+" min":mins+" min") : "Unavailable";
   const list=byId("route-steps"); list.innerHTML="";
   data.locations.forEach((location,index)=>{const li=document.createElement("li");const kind=index===0?"START":index===data.locations.length-1?"DESTINATION":"JUNCTION / WAYPOINT "+index;li.innerHTML='<span class="step-dot"></span><span><span class="route-step-name">'+escapeHtml(location.name)+'</span><span class="route-step-kind">'+kind+'</span></span>';list.appendChild(li);});
   const directionsPanel=byId("walking-directions-panel"); const directions=byId("walking-instructions"); directions.innerHTML=""; (data.maneuvers||[]).forEach(instruction=>{const item=document.createElement("li");item.textContent=instruction;directions.appendChild(item);}); directionsPanel.classList.toggle("hidden",directions.children.length===0); byId("geometry-note").textContent=(data.notice||"Walking geometry is from OpenStreetMap; campus coordinates still need field verification.")+" Endpoint offsets: start "+Math.round(data.startOffsetMetres)+" m, destination "+Math.round(data.endOffsetMetres)+" m.";
@@ -449,7 +449,6 @@ async function runTraversal(algorithm){
   try{const response=await fetch("/api/traversal?algorithm="+algorithm+"&start="+encodeURIComponent(start));const data=await response.json();if(!response.ok)throw new Error(data.error||"Traversal failed.");
     const title=algorithm.toUpperCase()==="BFS"?"BREADTH-FIRST SEARCH":"DEPTH-FIRST SEARCH";
     byId("algorithm-output").textContent=title+"\nVisited "+data.visited.length+" connected location(s):\n"+data.visited.map(item=>item.name).join(" → ")+"\n\nThe traversal follows the illustrative connected campus graph.";
-    renderAlgorithmSequence(data.visited,algorithm.toUpperCase());
     renderAlgorithmSequence(data.visited,algorithm.toUpperCase());
   }catch(error){byId("algorithm-output").textContent=error.message;}
 }
