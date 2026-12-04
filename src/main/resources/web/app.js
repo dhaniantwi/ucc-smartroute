@@ -434,7 +434,7 @@ async function findRoute(){
     const response=await fetch(routeUrl);const data=await response.json();if(!response.ok)throw new Error(data.error||"No route could be calculated.");
     drawRoute(data.geometry,gpsOrigin);showRouteDetails(data);setNotice("A mapped pedestrian route was found and its endpoints passed the proximity check. Tilted 3D view remains active.");
   }catch(error){clearRouteDetails();setError(error.message);setNotice(error.message);}
-  finally{button.disabled=false;button.innerHTML='Find shortest route <span>→</span>';}
+  finally{button.disabled=false;button.innerHTML='Find walking route <span>→</span>';}
 }
 
 function renderAlgorithmSequence(items,algorithm) {
