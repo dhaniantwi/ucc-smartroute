@@ -466,7 +466,7 @@ async function loadLocations(){
     if (offlinePackage && Array.isArray(offlinePackage.locations)) {
       campusLocations = offlinePackage.locations;
       [fromSelect,toSelect].forEach(setupAutocomplete);
-      if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";algorithmStart.value="Sam Jonah Library";}
+      if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";}
       showCampusLocations();renderDirectory();renderSavedPlaces();applySharedLocationQuery();
       setNotice("Offline campus package loaded. Directory and campus markers are available; live walking directions and online map imagery still need internet.");
       byId("map-subtitle").textContent=campusLocations.length+" downloaded campus and nearby places · offline data";
