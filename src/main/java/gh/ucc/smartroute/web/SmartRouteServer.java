@@ -226,6 +226,19 @@ public final class SmartRouteServer {
                     .collect(Collectors.joining(",", "[", "]"));
             String instructionsJson = walkingRoute.instructions().stream()
                     .map(SmartRouteServer::quote).collect(Collectors.joining(",", "[", "]"));
+            String alternativesJson = walkingRoute.alternatives().stream().map(alternative -> {
+                String geometry = alternative.geometry().stream()
+                        .map(point -> "[" + point.latitude() + "," + point.longitude() + "]")
+                        .collect(Collectors.joining(",", "[", "]"));
+                String maneuvers = alternative.instructions().stream()
+                        .map(SmartRouteServer::quote).collect(Collectors.joining(",", "[", "]"));
+                return "{\\"distanceMetres\\":" + alternative.distanceMetres()
+                        + ",\\"durationSeconds\\":" + alternative.durationSeconds()
+                        + ",\\"geometry\\":" + geometry
+                        + ",\\"maneuvers\\":" + maneuvers
+                        + ",\\"startOffsetMetres\\":" + alternative.startOffsetMetres()
+                        + ",\\"endOffsetMetres\\":" + alternative.endOffsetMetres() + "}";
+            }).collect(Collectors.joining(",", "[", "]"));
 
             sendJson(exchange, 200, "{\"distanceMetres\":" + walkingRoute.distanceMetres()
                     + ",\"durationSeconds\":" + walkingRoute.durationSeconds()
