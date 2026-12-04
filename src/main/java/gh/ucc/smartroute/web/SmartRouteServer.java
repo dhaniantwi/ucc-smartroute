@@ -383,8 +383,8 @@ public final class SmartRouteServer {
         StringBuilder result = new StringBuilder("\"");
         for (char character : value.toCharArray()) {
             switch (character) {
-                case '"' -> result.append("\\"");
-                case '\\' -> result.append("\\\");
+                case '"' -> result.append("\\\"");
+                case '\\' -> result.append("\\\\");
                 case '\n' -> result.append("\\n");
                 case '\r' -> result.append("\\r");
                 case '\t' -> result.append("\\t");
