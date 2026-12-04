@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: ["**"]
 
 permissions:
   contents: read
@@ -36,3 +36,5 @@ jobs:
 
       - name: Run Java tests and package
         run: mvn --batch-mode --no-transfer-progress clean verify
+
+  workflow_dispatch:
