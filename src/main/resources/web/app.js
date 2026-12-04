@@ -528,13 +528,19 @@ function registerOfflineSupport() {
     navigator.serviceWorker.register("/service-worker.js").catch(error=>console.warn("Offline support unavailable:",error));
   }
 }
-\nbyId("find-route").addEventListener("click",findRoute);
+
+byId("find-route").addEventListener("click",findRoute);
 byId("map-view-toggle").addEventListener("click",updateMapView);
 byId("satellite-toggle").addEventListener("click", () => setSatelliteMode(!satelliteMode));
 const updateJourneyMode=()=>byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked);
 byId("journey-mode-gps").addEventListener("change",updateJourneyMode);byId("journey-mode-manual").addEventListener("change",updateJourneyMode);
 byId("swap").addEventListener("click",()=>{const value=fromSelect.value;fromSelect.value=toSelect.value;toSelect.value=value;});
-byId("run-bfs").addEventListener("click",()=>runTraversal("bfs"));byId("run-dfs").addEventListener("click",()=>runTraversal("dfs"));byId("run-demo").addEventListener("click",runDemo);\nbyId("run-dijkstra").addEventListener("click",runDijkstra);\nbyId("directory-search").addEventListener("input",()=>{directoryOverride=null;renderDirectory();});\nbyId("directory-category").addEventListener("change",()=>{directoryOverride=null;renderDirectory();});\nbyId("find-nearby").addEventListener("click",findNearbyPlaces);\nbyId("share-route").addEventListener("click",shareCurrentRoute);
+byId("run-bfs").addEventListener("click",()=>runTraversal("bfs"));byId("run-dfs").addEventListener("click",()=>runTraversal("dfs"));byId("run-demo").addEventListener("click",runDemo);
+byId("run-dijkstra").addEventListener("click",runDijkstra);
+byId("directory-search").addEventListener("input",()=>{directoryOverride=null;renderDirectory();});
+byId("directory-category").addEventListener("change",()=>{directoryOverride=null;renderDirectory();});
+byId("find-nearby").addEventListener("click",findNearbyPlaces);
+byId("share-route").addEventListener("click",shareCurrentRoute);
 document.addEventListener("click",event=>{if(!event.target.closest(".autocomplete"))document.querySelectorAll(".suggestions.open").forEach(menu=>menu.classList.remove("open"));});
 initMap();
 loadLocations();
