@@ -268,6 +268,11 @@ public final class SmartRouteServer {
     }
 
     private void staticFiles(HttpExchange exchange) throws IOException {
+        String requestMethod = exchange.getRequestMethod();
+        if (!"GET".equals(requestMethod) && !"HEAD".equals(requestMethod)) {
+            sendText(exchange, 405, "GET or HEAD required", "text/plain; charset=utf-8");
+            return;
+        }
         String path = exchange.getRequestURI().getPath();
         if (path.equals("/")) path = "/index.html";
         if (path.contains("..")) {
@@ -288,9 +293,13 @@ public final class SmartRouteServer {
                     : "text/html; charset=utf-8";
             exchange.getResponseHeaders().set("Content-Type", type);
             exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
-            exchange.sendResponseHeaders(200, bytes.length);
-            try (OutputStream output = exchange.getResponseBody()) {
-                output.write(bytes);
+            exchange.sendResponseHeaders(200, "HEAD".equals(requestMethod) ? -1 : bytes.length);
+            if (!"HEAD".equals(requestMethod)) {
+                try (OutputStream output = exchange.getResponseBody()) {
+                    output.write(bytes);
+                }
+            } else {
+                exchange.close();
             }
         }
     }
