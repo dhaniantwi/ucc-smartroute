@@ -48,16 +48,18 @@ public final class SmartRouteServer {
 
     private void locations(HttpExchange exchange) throws IOException {
         if (!"GET".equals(exchange.getRequestMethod())) {
-            sendJson(exchange, 405, "{\"error\":\"GET required\"}");
+            sendJson(exchange, 405, "{\\"error\\":\\"GET required\\"}");
             return;
         }
         String json = graph.getLocations().stream()
-                .map(location -> "{\"id\":" + quote(location.id())
-                        + ",\"name\":" + quote(location.name())
-                        + ",\"latitude\":" + location.latitude()
-                        + ",\"longitude\":" + location.longitude()
-                        + ",\"site\":" + quote(locationSite(location.id(), location.latitude()))
-                        + ",\"type\":" + quote(locationType(location.id())) + "}")
+                .map(location -> "{\\"id\\":" + quote(location.id())
+                        + ",\\"name\\":" + quote(location.name())
+                        + ",\\"latitude\\":" + location.latitude()
+                        + ",\\"longitude\\":" + location.longitude()
+                        + ",\\"site\\":" + quote(locationSite(location.id(), location.latitude()))
+                        + ",\\"type\\":" + quote(locationType(location.id()))
+                        + ",\\"category\\":" + quote(locationCategory(location.id(), location.name()))
+                        + ",\\"area\\":" + quote(locationArea(location.id(), location.latitude())) + "}")
                 .collect(Collectors.joining(",", "[", "]"));
         sendJson(exchange, 200, json);
     }
@@ -90,7 +92,7 @@ public final class SmartRouteServer {
 
     private void nearby(HttpExchange exchange) throws IOException {
         if (!"GET".equals(exchange.getRequestMethod())) {
-            sendJson(exchange, 405, "{\\"error\\":\\"GET required\\"}");
+            sendJson(exchange, 405, "{" + quote("error") + ":" + quote("GET required") + "}");
             return;
         }
         Map<String, String> query = queryParameters(exchange);
@@ -109,49 +111,50 @@ public final class SmartRouteServer {
                     .limit(limit)
                     .map(entry -> {
                         Location location = entry.getKey();
-                        return "{\\"id\\":" + quote(location.id())
-                                + ",\\"name\\":" + quote(location.name())
-                                + ",\\"latitude\\":" + location.latitude()
-                                + ",\\"longitude\\":" + location.longitude()
-                                + ",\\"category\\":" + quote(locationCategory(location.id(), location.name()))
-                                + ",\\"area\\":" + quote(locationArea(location.id(), location.latitude()))
-                                + ",\\"straightLineMetres\\":" + Math.round(entry.getValue()) + "}";
+                        return "{" + quote("id") + ":" + quote(location.id())
+                                + "," + quote("name") + ":" + quote(location.name())
+                                + "," + quote("latitude") + ":" + location.latitude()
+                                + "," + quote("longitude") + ":" + location.longitude()
+                                + "," + quote("category") + ":" + quote(locationCategory(location.id(), location.name()))
+                                + "," + quote("area") + ":" + quote(locationArea(location.id(), location.latitude()))
+                                + "," + quote("straightLineMetres") + ":" + Math.round(entry.getValue()) + "}";
                     }).collect(Collectors.joining(",", "[", "]"));
-            sendJson(exchange, 200, "{\\"results\\":" + items
-                    + ",\\"distanceType\\":\\"straight-line estimate, not a walking route\\"}");
+            sendJson(exchange, 200, "{" + quote("results") + ":" + items
+                    + "," + quote("distanceType") + ":" + quote("straight-line estimate, not a walking route") + "}");
         } catch (NumberFormatException exception) {
-            sendJson(exchange, 400, "{\\"error\\":\\"Valid lat, lon and optional limit parameters are required.\\"}");
+            sendJson(exchange, 400, "{" + quote("error") + ":" + quote("Valid lat, lon and optional limit parameters are required.") + "}");
         } catch (IllegalArgumentException exception) {
-            sendJson(exchange, 400, "{\\"error\\":" + quote(exception.getMessage()) + "}");
+            sendJson(exchange, 400, "{" + quote("error") + ":" + quote(exception.getMessage()) + "}");
         }
     }
 
     private void shortestPath(HttpExchange exchange) throws IOException {
         if (!"GET".equals(exchange.getRequestMethod())) {
-            sendJson(exchange, 405, "{\\"error\\":\\"GET required\\"}");
+            sendJson(exchange, 405, "{" + quote("error") + ":" + quote("GET required") + "}");
             return;
         }
         Map<String, String> query = queryParameters(exchange);
         String from = query.get("from"), to = query.get("to");
         if (from == null || to == null || from.isBlank() || to.isBlank()) {
-            sendJson(exchange, 400, "{\\"error\\":\\"Both from and to location IDs are required.\\"}");
+            sendJson(exchange, 400, "{" + quote("error") + ":" + quote("Both from and to location IDs are required.") + "}");
             return;
         }
         try {
             var route = graph.shortestPath(from, to);
             if (route.isEmpty()) {
-                sendJson(exchange, 404, "{\\"error\\":\\"No path exists in the current weighted demonstration graph between those locations.\\"}");
+                sendJson(exchange, 404, "{" + quote("error") + ":" + quote("No path exists in the current weighted demonstration graph between those locations.") + "}");
                 return;
             }
             var result = route.get();
             String locations = result.locations().stream()
-                    .map(location -> "{\\"id\\":" + quote(location.id()) + ",\\"name\\":" + quote(location.name()) + "}")
+                    .map(location -> "{" + quote("id") + ":" + quote(location.id()) + "," + quote("name") + ":" + quote(location.name()) + "}")
                     .collect(Collectors.joining(",", "[", "]"));
-            sendJson(exchange, 200, "{\\"algorithm\\":\\"Dijkstra\\",\\"totalWeightMetres\\":"
-                    + result.totalDistanceMetres() + ",\\"locations\\":" + locations
-                    + ",\\"dataStatus\\":\\"demonstration graph; edge weights require field verification\\"}");
+            sendJson(exchange, 200, "{" + quote("algorithm") + ":" + quote("Dijkstra")
+                    + "," + quote("totalWeightMetres") + ":" + result.totalDistanceMetres()
+                    + "," + quote("locations") + ":" + locations
+                    + "," + quote("dataStatus") + ":" + quote("demonstration graph; edge weights require field verification") + "}");
         } catch (IllegalArgumentException exception) {
-            sendJson(exchange, 400, "{\\"error\\":" + quote(exception.getMessage()) + "}");
+            sendJson(exchange, 400, "{" + quote("error") + ":" + quote(exception.getMessage()) + "}");
         }
     }
 
