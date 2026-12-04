@@ -35,6 +35,8 @@ public final class SmartRouteServer {
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
         server.createContext("/api/health", exchange -> sendJson(exchange, 200, "{\"status\":\"ok\",\"service\":\"UCC SmartRoute\"}"));
         server.createContext("/api/locations", application::locations);
+        server.createContext("/api/nearby", application::nearby);
+        server.createContext("/api/shortest-path", application::shortestPath);
         server.createContext("/api/route", application::route);
         server.createContext("/api/traversal", application::traversal);
         server.createContext("/api/demo", exchange -> sendJson(exchange, 200, "{\"report\":" + quote(AlgorithmDemo.createReport()) + "}"));
@@ -64,6 +66,101 @@ public final class SmartRouteServer {
         if (id.equals("landmark-old-site-shuttle")) return "old";
         if (id.startsWith("hostel-") || id.startsWith("area-") || id.equals("landmark-amamoma-community-centre") || id.equals("landmark-kwaprow-park")) return "nearby";
         return latitude < 5.11 ? "old" : "new";
+    }
+
+    private static String locationCategory(String id, String name) {
+        String key = (id + " " + name).toLowerCase(java.util.Locale.ROOT);
+        if (id.startsWith("hostel-") || key.contains("hall")) return "Accommodation";
+        if (key.contains("library")) return "Library";
+        if (key.contains("lecture theatre") || key.contains("auditorium") || key.contains("exam centre")) return "Academic";
+        if (key.contains("administration") || key.contains("office") || key.contains("mis")) return "Administration";
+        if (key.contains("hospital") || key.contains("health")) return "Health";
+        if (key.contains("church") || key.contains("mosque")) return "Worship";
+        if (key.contains("market") || key.contains("cafe") || key.contains("caf")) return "Food and shopping";
+        if (id.startsWith("area-") || key.contains("community")) return "Neighbourhood";
+        if (id.startsWith("landmark-") || key.contains("gate") || key.contains("sports") || key.contains("park")) return "Landmark";
+        return "Campus facility";
+    }
+
+    private static String locationArea(String id, double latitude) {
+        if (id.equals("landmark-old-site-shuttle") || latitude < 5.11) return "Old Site / Southern Campus";
+        if (id.startsWith("hostel-") || id.startsWith("area-") || id.startsWith("landmark-")) return "Cape Coast / nearby";
+        return "New Site / Northern Campus";
+    }
+
+    private void nearby(HttpExchange exchange) throws IOException {
+        if (!"GET".equals(exchange.getRequestMethod())) {
+            sendJson(exchange, 405, "{\\"error\\":\\"GET required\\"}");
+            return;
+        }
+        Map<String, String> query = queryParameters(exchange);
+        try {
+            double latitude = Double.parseDouble(query.getOrDefault("lat", ""));
+            double longitude = Double.parseDouble(query.getOrDefault("lon", ""));
+            if (!Double.isFinite(latitude) || latitude < -90 || latitude > 90
+                    || !Double.isFinite(longitude) || longitude < -180 || longitude > 180) {
+                throw new IllegalArgumentException("GPS coordinates are outside valid ranges.");
+            }
+            int limit = Math.max(1, Math.min(20, Integer.parseInt(query.getOrDefault("limit", "8"))));
+            String items = graph.getLocations().stream()
+                    .map(location -> Map.entry(location, distanceMetres(latitude, longitude,
+                            location.latitude(), location.longitude())))
+                    .sorted(Map.Entry.comparingByValue())
+                    .limit(limit)
+                    .map(entry -> {
+                        Location location = entry.getKey();
+                        return "{\\"id\\":" + quote(location.id())
+                                + ",\\"name\\":" + quote(location.name())
+                                + ",\\"latitude\\":" + location.latitude()
+                                + ",\\"longitude\\":" + location.longitude()
+                                + ",\\"category\\":" + quote(locationCategory(location.id(), location.name()))
+                                + ",\\"area\\":" + quote(locationArea(location.id(), location.latitude()))
+                                + ",\\"straightLineMetres\\":" + Math.round(entry.getValue()) + "}";
+                    }).collect(Collectors.joining(",", "[", "]"));
+            sendJson(exchange, 200, "{\\"results\\":" + items
+                    + ",\\"distanceType\\":\\"straight-line estimate, not a walking route\\"}");
+        } catch (NumberFormatException exception) {
+            sendJson(exchange, 400, "{\\"error\\":\\"Valid lat, lon and optional limit parameters are required.\\"}");
+        } catch (IllegalArgumentException exception) {
+            sendJson(exchange, 400, "{\\"error\\":" + quote(exception.getMessage()) + "}");
+        }
+    }
+
+    private void shortestPath(HttpExchange exchange) throws IOException {
+        if (!"GET".equals(exchange.getRequestMethod())) {
+            sendJson(exchange, 405, "{\\"error\\":\\"GET required\\"}");
+            return;
+        }
+        Map<String, String> query = queryParameters(exchange);
+        String from = query.get("from"), to = query.get("to");
+        if (from == null || to == null || from.isBlank() || to.isBlank()) {
+            sendJson(exchange, 400, "{\\"error\\":\\"Both from and to location IDs are required.\\"}");
+            return;
+        }
+        try {
+            var route = graph.shortestPath(from, to);
+            if (route.isEmpty()) {
+                sendJson(exchange, 404, "{\\"error\\":\\"No path exists in the current weighted demonstration graph between those locations.\\"}");
+                return;
+            }
+            var result = route.get();
+            String locations = result.locations().stream()
+                    .map(location -> "{\\"id\\":" + quote(location.id()) + ",\\"name\\":" + quote(location.name()) + "}")
+                    .collect(Collectors.joining(",", "[", "]"));
+            sendJson(exchange, 200, "{\\"algorithm\\":\\"Dijkstra\\",\\"totalWeightMetres\\":"
+                    + result.totalDistanceMetres() + ",\\"locations\\":" + locations
+                    + ",\\"dataStatus\\":\\"demonstration graph; edge weights require field verification\\"}");
+        } catch (IllegalArgumentException exception) {
+            sendJson(exchange, 400, "{\\"error\\":" + quote(exception.getMessage()) + "}");
+        }
+    }
+
+    private static double distanceMetres(double lat1, double lon1, double lat2, double lon2) {
+        double dLat = Math.toRadians(lat2 - lat1), dLon = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 6_371_000.0 * 2 * Math.asin(Math.sqrt(a));
     }
 
     private static String locationType(String id) {
