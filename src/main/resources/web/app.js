@@ -253,6 +253,7 @@ function initMap() {
     add3DBuildings();
     addCampusDetailLayers();
     setNotice("3D campus view enabled with raised building footprints, clearer road edges and more detailed pathways. Building detail depends on OpenStreetMap coverage.");
+    if (campusLocations.length) { showCampusLocations(); applySharedLocationQuery(); }
   });
   map.on("styledata", () => {
     if (is3DView && map.isStyleLoaded()) { add3DBuildings(); addCampusDetailLayers(); }
