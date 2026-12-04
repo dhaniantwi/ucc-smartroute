@@ -195,15 +195,41 @@ function addCampusDetailLayers() {
   }
 }
 
-function setSatelliteMode(enabled) {
+let mapImageryConfigPromise = null;
+async function getMapImageryConfig() {
+  if (!mapImageryConfigPromise) {
+    mapImageryConfigPromise = fetch('/api/map-config', { cache: 'no-store' })
+      .then(response => {
+        if (!response.ok) throw new Error('Map imagery configuration is unavailable.');
+        return response.json();
+      })
+      .catch(error => {
+        console.warn('Using Esri satellite imagery fallback:', error);
+        return { mapboxPublicToken: '' };
+      });
+  }
+  return mapImageryConfigPromise;
+}
+
+async function setSatelliteMode(enabled) {
   if (!map || !map.isStyleLoaded()) return;
   const satelliteLayerId = 'ucc-satellite-imagery-layer';
   if (!map.getSource('ucc-satellite-imagery')) {
+    const config = await getMapImageryConfig();
+    if (!map || !map.isStyleLoaded()) return;
+    const useMapbox = typeof config.mapboxPublicToken === 'string'
+      && config.mapboxPublicToken.startsWith('pk.');
+    const tileUrl = useMapbox
+      ? 'https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}.jpg90?access_token=' + encodeURIComponent(config.mapboxPublicToken)
+      : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
     map.addSource('ucc-satellite-imagery', {
       type: 'raster',
-      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-      tileSize: 256, maxzoom: 19,
-      attribution: 'Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community'
+      tiles: [tileUrl],
+      tileSize: 256,
+      maxzoom: useMapbox ? 22 : 19,
+      attribution: useMapbox
+        ? 'Imagery © Mapbox, © Maxar, © Earthstar Geographics'
+        : 'Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community'
     });
     const firstSymbol = map.getStyle().layers.find(layer => layer.type === 'symbol');
     map.addLayer({
@@ -686,7 +712,16 @@ function registerOfflineSupport() {
 
 byId("find-route").addEventListener("click",findRoute);
 byId("map-view-toggle").addEventListener("click",updateMapView);
-byId("satellite-toggle").addEventListener("click", () => setSatelliteMode(!satelliteMode));
+byId("satellite-toggle").addEventListener("click", () => {
+  const button = byId("satellite-toggle");
+  button.disabled = true;
+  setSatelliteMode(!satelliteMode)
+    .catch(error => {
+      console.error("Satellite imagery could not be enabled:", error);
+      setNotice("Satellite imagery could not be loaded. Please try again.");
+    })
+    .finally(() => { button.disabled = false; });
+});
 const updateJourneyMode=()=>byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked);
 byId("journey-mode-gps").addEventListener("change",updateJourneyMode);byId("journey-mode-manual").addEventListener("change",updateJourneyMode);
 byId("swap").addEventListener("click",()=>{const value=fromSelect.value;fromSelect.value=toSelect.value;toSelect.value=value;});
