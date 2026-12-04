@@ -52,7 +52,7 @@ For better routing, record junctions and meaningful decision points as locations
 - Use the GPS track's walked distance, not the straight-line distance between two pins.
 - Do not use a driving distance as a walking distance.
 - If GPS signal is poor, the route is blocked, or the tracking app gives an implausible result, mark it for re-measurement.
-- If a route can only be walked in one direction due to gates or restrictions, record that clearly. The current application loader treats each connection as bidirectional, so **one-way or time-restricted links must not be added to the current CSV until the graph model supports them**.
+- If a route can only be walked in one direction due to gates or restrictions, record that clearly. The current application loader treats each connection as bidirectional, so **one-way or time-restricted links must not be added to the current CSV until the graph model supports them**. The existing graph connections are demonstration data until independently verified.
 - If two collectors measure the same segment, retain both readings and investigate large differences before approving one value.
 
 ## 4. Evidence and file naming
@@ -136,7 +136,7 @@ After importing:
 
 ## 8. Current prototype limitation
 
-The current map can display graph connections as straight lines between location markers. It does not yet draw the exact curved geometry of a GPS track. The GPS track is still important evidence for confirming walkability and distance, but a later map enhancement may be needed to display the actual path geometry.
+The live browser route uses the external OpenStreetMap pedestrian router to draw its returned path geometry. The Dijkstra/BFS/DFS graph remains a separate classroom demonstration until its edges are replaced with verified field measurements.
 
 The current graph also treats edges as bidirectional. Do not import one-way or restricted paths until this behaviour is changed and tested.
 

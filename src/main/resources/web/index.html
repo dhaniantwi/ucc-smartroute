@@ -31,7 +31,7 @@
         <div class="swap-row"><span class="route-rail"></span><button id="swap" class="text-button" type="button">↕ Swap locations</button></div>
         <label for="to">DESTINATION</label>
         <div class="autocomplete"><input id="to" placeholder="Type a destination…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false"><div class="suggestions" role="listbox"></div></div>
-        <button id="find-route" class="primary-button" type="button">Find shortest route <span>→</span></button>
+        <button id="find-route" class="primary-button" type="button">Find walking route <span>→</span></button>
         <p id="form-error" class="form-error" role="alert"></p>
       </section>
 
@@ -39,14 +39,33 @@
         <div class="panel-heading"><span class="step-icon">↗</span><div><h2>Route details</h2><p>Your trip summary and walking steps.</p></div></div>
         <div id="route-empty" class="empty-state"><span class="empty-icon">⌖</span><p>Your directions will appear here when a route is available.</p></div>
         <div id="route-result" class="hidden">
-          <div class="distance-card"><strong id="distance">—</strong><span id="distance-label">ESTIMATED WALKING DISTANCE</span></div>
+          <div class="distance-card"><strong id="distance">—</strong><span id="distance-label">OPENSTREETMAP WALKING DISTANCE</span></div><div class="route-duration"><strong id="duration">—</strong><span>ESTIMATED WALKING TIME</span></div>
           <ol id="route-steps" class="route-steps"></ol>
           <div id="walking-directions-panel" class="walking-directions-panel hidden">
             <h3>Walking directions</h3>
             <ol id="walking-instructions" class="walking-instructions"></ol>
           </div>
           <p id="geometry-note" class="fine-print"></p>
+          <button id="share-route" class="outline-button" type="button">Share this route</button>
         </div>
+      </section>
+
+      <section class="panel directory-panel">
+        <div class="panel-heading"><span class="step-icon">⌕</span><div><h2>Explore campus</h2><p>Find facilities, hostels and nearby places.</p></div></div>
+        <label for="directory-search">SEARCH LOCATIONS</label>
+        <input id="directory-search" type="search" placeholder="Search buildings, halls, hostels…">
+        <label for="directory-category">CATEGORY</label>
+        <select id="directory-category">
+          <option value="all">All places</option>
+          <option>Academic</option><option>Accommodation</option><option>Administration</option>
+          <option>Library</option><option>Health</option><option>Food and shopping</option>
+          <option>Worship</option><option>Landmark</option><option>Neighbourhood</option><option>Campus facility</option>
+        </select>
+        <div class="directory-actions"><button id="find-nearby" class="secondary-button" type="button">Find places near me</button></div>
+        <p id="nearby-status" class="fine-print" aria-live="polite"></p>
+        <div id="directory-list" class="directory-list" aria-live="polite"></div>
+        <div class="saved-heading"><strong>Saved places</strong><span>Only stored on this device</span></div>
+        <div id="saved-list" class="directory-list saved-list"></div>
       </section>
 
       <section class="panel algorithm-panel">
@@ -57,15 +76,17 @@
           <button id="run-bfs" class="secondary-button" type="button">Run BFS</button>
           <button id="run-dfs" class="secondary-button" type="button">Run DFS</button>
         </div>
+        <button id="run-dijkstra" class="secondary-button full-width" type="button">Run Dijkstra between selected locations</button>
         <button id="run-demo" class="outline-button" type="button">Run illustrative algorithm demo</button>
-        <pre id="algorithm-output" class="algorithm-output">Choose BFS or DFS to inspect the current campus graph. The illustrative demo uses a separate sample graph.</pre>
+        <pre id="algorithm-output" class="algorithm-output">Choose BFS, DFS or Dijkstra to inspect the weighted graph. Campus edge weights are still demonstration data pending field verification.</pre>
+        <div id="algorithm-visual" class="algorithm-visual" aria-label="Algorithm traversal sequence"></div>
       </section>
 
       <footer class="sidebar-footer">UCC SmartRoute · Group 28 Data Structures Project</footer>
     </aside>
 
     <section class="map-section" aria-label="UCC campus 3D map">
-      <div class="map-toolbar"><div><strong>University of Cape Coast</strong><span id="map-subtitle">3D campus map · Select locations to plan a route</span></div><div class="map-toolbar-actions"><button id="satellite-toggle" class="map-view-toggle satellite-toggle" type="button" aria-pressed="false">Satellite view</button><button id="map-view-toggle" class="map-view-toggle" type="button" aria-pressed="true">Switch to 2D</button><span id="map-tag" class="map-tag">3D CAMPUS VIEW</span></div></div>
+      <div class="map-toolbar"><div><strong>University of Cape Coast</strong><span id="map-subtitle">3D campus map · Select locations to plan a route</span></div><div class="map-toolbar-actions"><button id="satellite-toggle" class="map-view-toggle satellite-toggle" type="button" aria-pressed="false">Satellite view</button><button id="install-app" class="map-view-toggle hidden" type="button">Install app</button><button id="map-view-toggle" class="map-view-toggle" type="button" aria-pressed="true">Switch to 2D</button><span id="map-tag" class="map-tag">3D CAMPUS VIEW</span></div></div>
       <div id="map"></div>
       <div class="map-legend"><span><i class="legend-pin"></i> Campus locations</span><span><i class="legend-route"></i> Selected route</span></div>
       <div id="map-notice" class="map-notice">3D buildings appear where building footprints are available in OpenStreetMap. Map data © OpenStreetMap contributors.</div>
