@@ -715,5 +715,6 @@ byId("find-nearby").addEventListener("click",findNearbyPlaces);
 byId("share-route").addEventListener("click",shareCurrentRoute);
 document.addEventListener("click",event=>{if(!event.target.closest(".autocomplete"))document.querySelectorAll(".suggestions.open").forEach(menu=>menu.classList.remove("open"));});
 try { initMap(); } catch(error) { console.warn("Interactive map unavailable; keeping the campus directory available.",error); setNotice("Map imagery is unavailable. You can still browse cached campus places and saved locations."); }
+initialiseOfflinePackageControls();
 loadLocations();
 registerOfflineSupport();
