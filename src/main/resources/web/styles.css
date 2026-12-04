@@ -633,3 +633,8 @@ select:focus,input:focus{
 .algorithm-node{display:inline-flex;align-items:center;border:1px solid #d7e5f3;background:#eef5fd;color:#245b91;border-radius:20px;padding:5px 8px;font-size:8px;font-weight:700;animation:algorithm-node-in .25s ease both}
 @keyframes algorithm-node-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.algorithm-node{animation:none}}
+
+.route-alternatives{display:grid;gap:6px;margin:10px 0;padding:10px;border:1px solid #e4ebf2;border-radius:9px;background:#fbfdff}
+.route-option-button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 10px;border:1px solid #dce6ef;border-radius:8px;background:#fff;color:#3a526b;font-size:9px;font-weight:750;text-align:left;cursor:pointer}
+.route-option-button:hover{border-color:#8eb5dc;background:#f4f8fd}
+.route-option-button.is-active{border-color:#2485c5;background:#eaf4fd;color:#155d91;box-shadow:inset 3px 0 0 #2485c5}
