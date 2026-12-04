@@ -594,3 +594,34 @@ select:focus,input:focus{
 @media(prefers-reduced-motion:reduce){
   .panel,.primary-button,.map-view-toggle{transition:none!important}
 }
+
+
+/* Campus discovery, saved places and route summary */
+.route-duration{display:flex;align-items:baseline;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #dbe7f4}
+.route-duration strong{font-size:17px;color:#174f8d}
+.route-duration span{font-size:8px;font-weight:800;letter-spacing:.65px;color:#7388a0}
+.directory-panel{min-width:0}
+.directory-panel>input,.directory-panel>select{height:39px;font-size:11px}
+.directory-actions{display:flex;gap:8px;margin-top:10px}
+.directory-actions button{width:100%;height:36px}
+.directory-list{display:grid;gap:7px;margin-top:10px;max-height:330px;overflow:auto}
+.directory-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px;border:1px solid #e4ebf2;border-radius:9px;background:#fbfdff}
+.directory-item-main{min-width:0}
+.directory-item-name{display:block;font-size:10px;font-weight:800;color:#29435e;line-height:1.4}
+.directory-item-meta{display:block;margin-top:3px;font-size:8px;color:#8292a4;line-height:1.4}
+.directory-item-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.directory-item-actions button{border:1px solid #dbe5ef;border-radius:6px;background:#fff;color:#315b84;padding:5px 7px;font-size:8px;font-weight:700;cursor:pointer}
+.directory-item-actions button:hover{background:#edf4fd;border-color:#b8cde4}
+.directory-item-actions button.is-saved{color:#a56b08;background:#fff8e7;border-color:#f0dba9}
+.directory-empty{padding:12px;text-align:center;border:1px dashed #d9e3ed;border-radius:8px;color:#8494a6;font-size:9px;line-height:1.5}
+.saved-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:17px;padding-top:12px;border-top:1px solid #e8eef4}
+.saved-heading strong{font-size:10px;color:#29435e}
+.saved-heading span{font-size:8px;color:#8a98a8}
+.full-width{width:100%;margin-top:8px}
+#share-route{width:100%;margin-top:10px}
+@media(max-width:700px){
+  .directory-list{max-height:270px}
+  .directory-item{grid-template-columns:minmax(0,1fr)}
+  .directory-item-actions{justify-content:flex-start}
+  .saved-heading{align-items:flex-start;flex-direction:column;gap:3px}
+}
