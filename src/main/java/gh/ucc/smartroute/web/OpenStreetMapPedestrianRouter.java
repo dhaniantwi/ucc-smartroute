@@ -112,7 +112,7 @@ public final class OpenStreetMapPedestrianRouter {
                 primary.startOffsetMetres(), primary.endOffsetMetres(), alternatives);
     }
 
-    private PedestrianRoute parseTrip(JsonNode trip, Location startPoint, Location endPoint) throws IOException {
+    PedestrianRoute parseTrip(JsonNode trip, Location startPoint, Location endPoint) throws IOException {
         JsonNode legs = trip.path("legs");
         if (!legs.isArray() || legs.isEmpty()) {
             throw new IOException("OpenStreetMap did not return a pedestrian route for these points.");
