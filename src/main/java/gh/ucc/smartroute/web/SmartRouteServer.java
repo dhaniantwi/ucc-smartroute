@@ -280,6 +280,8 @@ public final class SmartRouteServer {
             byte[] bytes = input.readAllBytes();
             String type = path.endsWith(".css") ? "text/css; charset=utf-8"
                     : path.endsWith(".js") ? "application/javascript; charset=utf-8"
+                    : path.endsWith(".webmanifest") ? "application/manifest+json; charset=utf-8"
+                    : path.endsWith(".json") ? "application/json; charset=utf-8"
                     : "text/html; charset=utf-8";
             exchange.getResponseHeaders().set("Content-Type", type);
             exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
