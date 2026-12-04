@@ -196,6 +196,8 @@ function addCampusDetailLayers() {
 }
 
 let mapImageryConfigPromise = null;
+let satelliteMapboxFallbackAttached = false;
+let satelliteUsingEsriFallback = false;
 async function getMapImageryConfig() {
   if (!mapImageryConfigPromise) {
     mapImageryConfigPromise = fetch('/api/map-config', { cache: 'no-store' })
@@ -211,6 +213,44 @@ async function getMapImageryConfig() {
   return mapImageryConfigPromise;
 }
 
+function addSatelliteRasterLayer(tileUrl, maxzoom, attribution) {
+  const satelliteLayerId = 'ucc-satellite-imagery-layer';
+  map.addSource('ucc-satellite-imagery', {
+    type: 'raster',
+    tiles: [tileUrl],
+    tileSize: 256,
+    maxzoom,
+    attribution
+  });
+  const firstSymbol = map.getStyle().layers.find(layer => layer.type === 'symbol');
+  map.addLayer({
+    id: satelliteLayerId, type: 'raster', source: 'ucc-satellite-imagery',
+    paint: {
+      'raster-opacity': 1,
+      'raster-brightness-min': 0.02,
+      'raster-brightness-max': 0.98,
+      'raster-contrast': 0.12,
+      'raster-saturation': 0.08,
+      'raster-fade-duration': 0,
+      'raster-resampling': 'linear'
+    }
+  }, firstSymbol ? firstSymbol.id : undefined);
+}
+
+function enableEsriSatelliteFallback(reason) {
+  if (!map || satelliteUsingEsriFallback || !map.getSource('ucc-satellite-imagery')) return;
+  satelliteUsingEsriFallback = true;
+  console.warn('Mapbox satellite tiles failed; switching to Esri imagery.', reason || '');
+  if (map.getLayer('ucc-satellite-imagery-layer')) map.removeLayer('ucc-satellite-imagery-layer');
+  if (map.getSource('ucc-satellite-imagery')) map.removeSource('ucc-satellite-imagery');
+  addSatelliteRasterLayer(
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    19,
+    'Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community'
+  );
+  if (satelliteMode) map.setLayoutProperty('ucc-satellite-imagery-layer', 'visibility', 'visible');
+}
+
 async function setSatelliteMode(enabled) {
   if (!map || !map.isStyleLoaded()) return;
   const satelliteLayerId = 'ucc-satellite-imagery-layer';
@@ -219,31 +259,25 @@ async function setSatelliteMode(enabled) {
     if (!map || !map.isStyleLoaded()) return;
     const useMapbox = typeof config.mapboxPublicToken === 'string'
       && config.mapboxPublicToken.startsWith('pk.');
+    satelliteUsingEsriFallback = !useMapbox;
     const tileUrl = useMapbox
       ? 'https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}.jpg90?access_token=' + encodeURIComponent(config.mapboxPublicToken)
       : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-    map.addSource('ucc-satellite-imagery', {
-      type: 'raster',
-      tiles: [tileUrl],
-      tileSize: 256,
-      maxzoom: useMapbox ? 22 : 19,
-      attribution: useMapbox
+    addSatelliteRasterLayer(
+      tileUrl,
+      useMapbox ? 16 : 19,
+      useMapbox
         ? 'Imagery © Mapbox, © Maxar, © Earthstar Geographics'
         : 'Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community'
-    });
-    const firstSymbol = map.getStyle().layers.find(layer => layer.type === 'symbol');
-    map.addLayer({
-      id: satelliteLayerId, type: 'raster', source: 'ucc-satellite-imagery',
-      paint: {
-        'raster-opacity': 1,
-        'raster-brightness-min': 0.02,
-        'raster-brightness-max': 0.98,
-        'raster-contrast': 0.12,
-        'raster-saturation': 0.08,
-        'raster-fade-duration': 0,
-        'raster-resampling': 'linear'
-      }
-    }, firstSymbol ? firstSymbol.id : undefined);
+    );
+    if (useMapbox && !satelliteMapboxFallbackAttached) {
+      satelliteMapboxFallbackAttached = true;
+      map.on('error', event => {
+        if (event && event.sourceId === 'ucc-satellite-imagery') {
+          enableEsriSatelliteFallback(event.error);
+        }
+      });
+    }
   }
   if (enabled) {
     satelliteOriginalVisibility.clear();
