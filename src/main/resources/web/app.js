@@ -265,6 +265,17 @@ function initMap() {
 function showCampusLocations() {
   campusMarkers.forEach(marker => marker.remove());
   campusMarkers = [];
+  if (map && map.isStyleLoaded()) {
+    const features=campusLocations.map(location=>({type:"Feature",properties:{id:location.id,name:location.name,category:location.category||location.type||"Campus facility"},geometry:{type:"Point",coordinates:[location.longitude,location.latitude]}}));
+    const labelData={type:"FeatureCollection",features};
+    if(map.getSource("ucc-location-labels")) map.getSource("ucc-location-labels").setData(labelData);
+    else {
+      map.addSource("ucc-location-labels",{type:"geojson",data:labelData});
+      map.addLayer({id:"ucc-location-labels-layer",type:"symbol",source:"ucc-location-labels",minzoom:15.3,
+        layout:{"text-field":["get","name"],"text-font":["Open Sans Semibold","Arial Unicode MS Bold"],"text-size":["interpolate",["linear"],["zoom"],15.3,10,18,13],"text-offset":[0,1.25],"text-anchor":"top","text-max-width":12,"text-optional":true},
+        paint:{"text-color":"#263b34","text-halo-color":"#ffffff","text-halo-width":1.6,"text-halo-blur":0.4}});
+    }
+  }
   campusLocations.forEach(location => {
     const element = document.createElement("div");
     element.className = "campus-marker " + (location.site === "old" ? "site-old" : "site-north");
