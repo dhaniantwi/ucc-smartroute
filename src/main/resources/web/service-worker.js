@@ -1,4 +1,4 @@
-const CACHE_NAME = "ucc-smartroute-shell-v1";
+const CACHE_NAME = "ucc-smartroute-shell-v2";
 const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/manifest.webmanifest"];
 
 self.addEventListener("install", event => {
@@ -36,9 +36,9 @@ self.addEventListener("fetch", event => {
   }
 
   if (["/styles.css", "/app.js", "/manifest.webmanifest"].includes(url.pathname)) {
-    event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
+    event.respondWith(fetch(request, { cache: "no-cache" }).then(response => {
       if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
       return response;
-    })));
+    }).catch(() => caches.match(request)));
   }
 });
