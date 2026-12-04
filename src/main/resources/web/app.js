@@ -425,6 +425,13 @@ async function findRoute(){
   finally{button.disabled=false;button.innerHTML='Find shortest route <span>→</span>';}
 }
 
+function renderAlgorithmSequence(items,algorithm) {
+  const container=byId("algorithm-visual");if(!container)return;container.innerHTML="";
+  const heading=document.createElement("div");heading.className="algorithm-visual-heading";heading.textContent=algorithm+" VISIT ORDER";container.appendChild(heading);
+  const sequence=document.createElement("div");sequence.className="algorithm-sequence";
+  (items||[]).forEach((item,index)=>{const chip=document.createElement("span");chip.className="algorithm-node";chip.style.animationDelay=(index*45)+"ms";chip.textContent=(index+1)+". "+item.name;sequence.appendChild(chip);});
+  container.appendChild(sequence);
+}
 async function runTraversal(algorithm){
   const start=selectedLocationId(algorithmStart);if(!start){byId("algorithm-output").textContent="Choose a starting location from the suggestions.";return;}
   try{const response=await fetch("/api/traversal?algorithm="+algorithm+"&start="+encodeURIComponent(start));const data=await response.json();if(!response.ok)throw new Error(data.error||"Traversal failed.");
