@@ -232,12 +232,12 @@ public final class SmartRouteServer {
                         .collect(Collectors.joining(",", "[", "]"));
                 String maneuvers = alternative.instructions().stream()
                         .map(SmartRouteServer::quote).collect(Collectors.joining(",", "[", "]"));
-                return "{\\"distanceMetres\\":" + alternative.distanceMetres()
-                        + ",\\"durationSeconds\\":" + alternative.durationSeconds()
-                        + ",\\"geometry\\":" + geometry
-                        + ",\\"maneuvers\\":" + maneuvers
-                        + ",\\"startOffsetMetres\\":" + alternative.startOffsetMetres()
-                        + ",\\"endOffsetMetres\\":" + alternative.endOffsetMetres() + "}";
+                return "{" + quote("distanceMetres") + ":" + alternative.distanceMetres()
+                        + "," + quote("durationSeconds") + ":" + alternative.durationSeconds()
+                        + "," + quote("geometry") + ":" + geometry
+                        + "," + quote("maneuvers") + ":" + maneuvers
+                        + "," + quote("startOffsetMetres") + ":" + alternative.startOffsetMetres()
+                        + "," + quote("endOffsetMetres") + ":" + alternative.endOffsetMetres() + "}";
             }).collect(Collectors.joining(",", "[", "]"));
 
             sendJson(exchange, 200, "{\"distanceMetres\":" + walkingRoute.distanceMetres()
