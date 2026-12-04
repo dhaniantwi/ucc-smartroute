@@ -35,6 +35,7 @@ public final class SmartRouteServer {
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
         server.createContext("/api/health", exchange -> sendJson(exchange, 200, "{\"status\":\"ok\",\"service\":\"UCC SmartRoute\"}"));
         server.createContext("/api/locations", application::locations);
+        server.createContext("/api/offline-package", application::offlinePackage);
         server.createContext("/api/nearby", application::nearby);
         server.createContext("/api/shortest-path", application::shortestPath);
         server.createContext("/api/route", application::route);
@@ -61,6 +62,53 @@ public final class SmartRouteServer {
                         + "," + quote("category") + ":" + quote(locationCategory(location.id(), location.name()))
                         + "," + quote("area") + ":" + quote(locationArea(location.id(), location.latitude())) + "}")
                 .collect(Collectors.joining(",", "[", "]"));
+        sendJson(exchange, 200, json);
+    }
+
+    /**
+     * Exports the complete campus directory and weighted graph as one offline package.
+     * The graph weights remain explicitly marked as demonstration data.
+     */
+    private void offlinePackage(HttpExchange exchange) throws IOException {
+        if (!"GET".equals(exchange.getRequestMethod())) {
+            sendJson(exchange, 405, "{\\"error\\":\\"GET required\\"}");
+            return;
+        }
+        String locations = graph.getLocations().stream()
+                .map(location -> "{" + quote("id") + ":" + quote(location.id())
+                        + "," + quote("name") + ":" + quote(location.name())
+                        + "," + quote("latitude") + ":" + location.latitude()
+                        + "," + quote("longitude") + ":" + location.longitude()
+                        + "," + quote("site") + ":" + quote(locationSite(location.id(), location.latitude()))
+                        + "," + quote("type") + ":" + quote(locationType(location.id()))
+                        + "," + quote("category") + ":" + quote(locationCategory(location.id(), location.name()))
+                        + "," + quote("area") + ":" + quote(locationArea(location.id(), location.latitude())) + "}")
+                .collect(Collectors.joining(",", "[", "]"));
+
+        String edges = graph.getLocations().stream()
+                .flatMap(location -> graph.getNeighbours(location.id()).stream()
+                        .filter(edge -> location.id().compareTo(edge.destinationId()) < 0)
+                        .map(edge -> "{" + quote("from") + ":" + quote(location.id())
+                                + "," + quote("to") + ":" + quote(edge.destinationId())
+                                + "," + quote("weightMetres") + ":" + edge.weight() + "}"))
+                .collect(Collectors.joining(",", "[", "]"));
+
+        String manifest = "{" + quote("packageId") + ":" + quote("ucc-campus")
+                + "," + quote("schemaVersion") + ":1"
+                + "," + quote("coverage") + ":" + quote("University of Cape Coast — complete campus and listed nearby places")
+                + "," + quote("createdAt") + ":" + quote(java.time.Instant.now().toString())
+                + "," + quote("locationCount") + ":" + graph.size()
+                + "," + quote("edgeCount") + ":" + graph.getLocations().stream()
+                        .mapToInt(location -> (int) graph.getNeighbours(location.id()).stream()
+                                .filter(edge -> location.id().compareTo(edge.destinationId()) < 0).count()).sum()
+                + "," + quote("graphDataStatus") + ":" + quote("demonstration graph; edge weights require field verification")
+                + "}";
+        String json = "{" + quote("manifest") + ":" + manifest
+                + "," + quote("locations") + ":" + locations
+                + "," + quote("edges") + ":" + edges
+                + "," + quote("attribution") + ":" + quote("Campus locations and graph data supplied by the UCC SmartRoute project. Map imagery and live pedestrian routing are not included in this data package.")
+                + "}";
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
         sendJson(exchange, 200, json);
     }
 
