@@ -71,7 +71,7 @@ public final class SmartRouteServer {
      */
     private void offlinePackage(HttpExchange exchange) throws IOException {
         if (!"GET".equals(exchange.getRequestMethod())) {
-            sendJson(exchange, 405, "{\\"error\\":\\"GET required\\"}");
+            sendJson(exchange, 405, "{\"error\":\"GET required\"}");
             return;
         }
         String locations = graph.getLocations().stream()
@@ -383,8 +383,8 @@ public final class SmartRouteServer {
         StringBuilder result = new StringBuilder("\"");
         for (char character : value.toCharArray()) {
             switch (character) {
-                case '"' -> result.append("\\\"");
-                case '\\' -> result.append("\\\\");
+                case '"' -> result.append("\\"");
+                case '\\' -> result.append("\\\");
                 case '\n' -> result.append("\\n");
                 case '\r' -> result.append("\\r");
                 case '\t' -> result.append("\\t");
