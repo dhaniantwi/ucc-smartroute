@@ -393,7 +393,7 @@ function updateMapView() {
 
 function showRouteDetails(data) {
   byId("route-empty").classList.add("hidden"); byId("route-result").classList.remove("hidden");
-  byId("distance").textContent=Math.round(data.distanceMetres)+" m"; byId("distance-label").textContent="OPENSTREETMAP WALKING DISTANCE · ENDPOINT-CHECKED";
+  byId("distance").textContent=Math.round(data.distanceMetres)+" m"; byId("distance-label").textContent="OPENSTREETMAP WALKING DISTANCE · ENDPOINT-CHECKED";\n  const seconds=Math.max(0,Number(data.durationSeconds)||0); const mins=Math.max(1,Math.round(seconds/60)); byId("duration").textContent=seconds ? (mins>=60?Math.floor(mins/60)+" hr "+(mins%60)+" min":mins+" min") : "Unavailable";
   const list=byId("route-steps"); list.innerHTML="";
   data.locations.forEach((location,index)=>{const li=document.createElement("li");const kind=index===0?"START":index===data.locations.length-1?"DESTINATION":"JUNCTION / WAYPOINT "+index;li.innerHTML='<span class="step-dot"></span><span><span class="route-step-name">'+escapeHtml(location.name)+'</span><span class="route-step-kind">'+kind+'</span></span>';list.appendChild(li);});
   const directionsPanel=byId("walking-directions-panel"); const directions=byId("walking-instructions"); directions.innerHTML=""; (data.maneuvers||[]).forEach(instruction=>{const item=document.createElement("li");item.textContent=instruction;directions.appendChild(item);}); directionsPanel.classList.toggle("hidden",directions.children.length===0); byId("geometry-note").textContent=(data.notice||"Walking geometry is from OpenStreetMap; campus coordinates still need field verification.")+" Endpoint offsets: start "+Math.round(data.startOffsetMetres)+" m, destination "+Math.round(data.endOffsetMetres)+" m.";
@@ -405,7 +405,7 @@ async function loadLocations(){
     const response=await fetch("/api/locations");if(!response.ok)throw new Error("Could not load campus locations.");
     campusLocations=await response.json();[fromSelect,toSelect,algorithmStart].forEach(setupAutocomplete);
     if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";algorithmStart.value="Sam Jonah Library";}
-    showCampusLocations();setNotice("Campus, nearby hostels and Cape Coast landmarks loaded. Search by name to choose a starting point or destination.");
+    showCampusLocations();renderDirectory();renderSavedPlaces();applySharedLocationQuery();setNotice("Campus, nearby hostels and Cape Coast landmarks loaded. Search by name to choose a starting point or destination.");
     byId("map-subtitle").textContent=campusLocations.length+" campus, hostel and town places · 3D perspective";
   }catch(error){setNotice(error.message);setError(error.message);}
 }
@@ -433,13 +433,107 @@ async function runTraversal(algorithm){
 }
 async function runDemo(){try{const response=await fetch("/api/demo");const data=await response.json();byId("algorithm-output").textContent=data.report;clearRoute();setNotice("Illustrative algorithm demo uses a separate sample graph, not verified UCC paths.");}catch(error){byId("algorithm-output").textContent=error.message;}}
 
-byId("find-route").addEventListener("click",findRoute);
+
+let directoryOverride = null;
+const savedPlaceKey = "ucc-smartroute-saved-places";
+function readSavedPlaces() {
+  try { const value=JSON.parse(localStorage.getItem(savedPlaceKey)||"[]"); return Array.isArray(value)?value:[]; }
+  catch (_) { return []; }
+}
+function savePlace(id) {
+  const saved=readSavedPlaces();
+  const next=saved.includes(id)?saved.filter(item=>item!==id):[...saved,id];
+  try { localStorage.setItem(savedPlaceKey,JSON.stringify(next)); } catch (_) { byId("nearby-status").textContent="This browser could not save places locally."; }
+  renderDirectory();renderSavedPlaces();
+}
+function shareText(title,url) {
+  if(navigator.share){navigator.share({title,text:title,url}).catch(()=>{});}
+  else if(navigator.clipboard?.writeText){navigator.clipboard.writeText(url).then(()=>{byId("nearby-status").textContent="Link copied to clipboard.";}).catch(()=>{byId("nearby-status").textContent=url;});}
+  else byId("nearby-status").textContent=url;
+}
+function createDirectoryItem(location,showDistance=false) {
+  const row=document.createElement("article");row.className="directory-item";
+  const main=document.createElement("div");main.className="directory-item-main";
+  const name=document.createElement("span");name.className="directory-item-name";name.textContent=location.name;
+  const meta=document.createElement("span");meta.className="directory-item-meta";
+  const distance=showDistance&&Number.isFinite(Number(location.straightLineMetres))?" · "+Math.round(location.straightLineMetres)+" m straight-line":"";
+  meta.textContent=(location.category||location.type||"Campus facility")+" · "+(location.area||"UCC campus")+distance;
+  main.append(name,meta);
+  const actions=document.createElement("div");actions.className="directory-item-actions";
+  const makeButton=(label,handler,extra="")=>{const button=document.createElement("button");button.type="button";button.textContent=label;if(extra)button.className=extra;button.addEventListener("click",handler);actions.appendChild(button);};
+  makeButton("Start",()=>{fromSelect.value=location.name;byId("journey-mode-manual").checked=true;updateJourneyMode();map.flyTo({center:[location.longitude,location.latitude],zoom:16.5,pitch:is3DView?55:0,duration:900});});
+  makeButton("Destination",()=>{toSelect.value=location.name;map.flyTo({center:[location.longitude,location.latitude],zoom:16.5,pitch:is3DView?55:0,duration:900});});
+  const saved=readSavedPlaces().includes(location.id);
+  makeButton(saved?"★ Saved":"☆ Save",()=>savePlace(location.id),saved?"is-saved":"");
+  makeButton("Share",()=>{const url=new URL(window.location.href);url.search="";url.searchParams.set("place",location.id);shareText("UCC SmartRoute · "+location.name,url.toString());});
+  row.append(main,actions);return row;
+}
+function renderDirectory() {
+  const container=byId("directory-list");if(!container)return;
+  const search=(byId("directory-search").value||"").trim().toLocaleLowerCase();
+  const category=byId("directory-category").value;
+  const source=directoryOverride||campusLocations;
+  const matches=source.filter(location=>(category==="all"||location.category===category)
+    &&(!search||location.name.toLocaleLowerCase().includes(search)||(location.area||"").toLocaleLowerCase().includes(search)));
+  container.innerHTML="";
+  if(!matches.length){const empty=document.createElement("div");empty.className="directory-empty";empty.textContent="No places match this search. Try another name or category.";container.appendChild(empty);return;}
+  matches.forEach(location=>container.appendChild(createDirectoryItem(location,Boolean(directoryOverride))));
+}
+function renderSavedPlaces() {
+  const container=byId("saved-list");if(!container)return;
+  const ids=readSavedPlaces();container.innerHTML="";
+  const places=ids.map(id=>campusLocations.find(location=>location.id===id)).filter(Boolean);
+  if(!places.length){const empty=document.createElement("div");empty.className="directory-empty";empty.textContent="Save places from the directory and they will appear here on this device.";container.appendChild(empty);return;}
+  places.forEach(location=>container.appendChild(createDirectoryItem(location)));
+}
+async function findNearbyPlaces() {
+  const button=byId("find-nearby");button.disabled=true;button.textContent="Finding nearby places…";
+  try {
+    if(!navigator.geolocation)throw new Error("This browser does not support location sharing.");
+    const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:60000}));
+    const response=await fetch("/api/nearby?lat="+encodeURIComponent(position.coords.latitude)+"&lon="+encodeURIComponent(position.coords.longitude)+"&limit=12");
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not find nearby places.");
+    directoryOverride=data.results||[];byId("directory-search").value="";byId("directory-category").value="all";
+    byId("nearby-status").textContent="Nearest listed places to your current position. Distances are straight-line estimates, not walking distances.";
+    renderDirectory();
+  } catch(error) { byId("nearby-status").textContent=error.message; }
+  finally {button.disabled=false;button.textContent="Find places near me";}
+}
+function applySharedLocationQuery() {
+  const params=new URLSearchParams(window.location.search);
+  const place=params.get("place"),from=params.get("from"),to=params.get("to");
+  const find=id=>campusLocations.find(location=>location.id===id);
+  if(place){const location=find(place);if(location){toSelect.value=location.name;map.flyTo({center:[location.longitude,location.latitude],zoom:16.5,pitch:is3DView?55:0,duration:0});}}
+  if(from&&to){const origin=find(from),destination=find(to);if(origin&&destination){fromSelect.value=origin.name;toSelect.value=destination.name;}}
+}
+async function shareCurrentRoute() {
+  const from=selectedLocationId(fromSelect),to=selectedLocationId(toSelect);
+  if(!from||!to){byId("geometry-note").textContent="To share a route, choose both a saved campus starting point and destination. GPS-origin routes cannot be shared as a fixed route.";return;}
+  const url=new URL(window.location.href);url.search="";url.searchParams.set("from",from);url.searchParams.set("to",to);
+  shareText("UCC SmartRoute walking directions",url.toString());
+}
+async function runDijkstra() {
+  const from=selectedLocationId(fromSelect),to=selectedLocationId(toSelect);
+  if(!from||!to){byId("algorithm-output").textContent="Choose a starting point and destination in Directions first.";return;}
+  try {
+    const response=await fetch("/api/shortest-path?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to));
+    const data=await response.json();if(!response.ok)throw new Error(data.error||"Dijkstra could not find a path.");
+    byId("algorithm-output").textContent="DIJKSTRA · WEIGHTED GRAPH\n"+data.locations.map((item,index)=>(index+1)+". "+item.name).join("\n")
+      +"\n\nTotal graph weight: "+Math.round(data.totalWeightMetres)+" m\n\nIMPORTANT: "+data.dataStatus+". This algorithm result is a classroom graph demonstration, not the mapped walking route.";
+  } catch(error) {byId("algorithm-output").textContent=error.message+"\n\nThe current graph may not contain a verified connection between these locations.";}
+}
+function registerOfflineSupport() {
+  if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")) {
+    navigator.serviceWorker.register("/service-worker.js").catch(error=>console.warn("Offline support unavailable:",error));
+  }
+}
+\nbyId("find-route").addEventListener("click",findRoute);
 byId("map-view-toggle").addEventListener("click",updateMapView);
 byId("satellite-toggle").addEventListener("click", () => setSatelliteMode(!satelliteMode));
 const updateJourneyMode=()=>byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked);
 byId("journey-mode-gps").addEventListener("change",updateJourneyMode);byId("journey-mode-manual").addEventListener("change",updateJourneyMode);
 byId("swap").addEventListener("click",()=>{const value=fromSelect.value;fromSelect.value=toSelect.value;toSelect.value=value;});
-byId("run-bfs").addEventListener("click",()=>runTraversal("bfs"));byId("run-dfs").addEventListener("click",()=>runTraversal("dfs"));byId("run-demo").addEventListener("click",runDemo);
+byId("run-bfs").addEventListener("click",()=>runTraversal("bfs"));byId("run-dfs").addEventListener("click",()=>runTraversal("dfs"));byId("run-demo").addEventListener("click",runDemo);\nbyId("run-dijkstra").addEventListener("click",runDijkstra);\nbyId("directory-search").addEventListener("input",()=>{directoryOverride=null;renderDirectory();});\nbyId("directory-category").addEventListener("change",()=>{directoryOverride=null;renderDirectory();});\nbyId("find-nearby").addEventListener("click",findNearbyPlaces);\nbyId("share-route").addEventListener("click",shareCurrentRoute);
 document.addEventListener("click",event=>{if(!event.target.closest(".autocomplete"))document.querySelectorAll(".suggestions.open").forEach(menu=>menu.classList.remove("open"));});
 initMap();
 loadLocations();
