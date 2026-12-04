@@ -100,33 +100,8 @@ function applyCampusPalette() {
   campusPaletteApplied = true;
 }
 
-function addTerrainRelief() {
-  if (!map.getSource("ucc-terrain-dem")) {
-    map.addSource("ucc-terrain-dem", {
-      type: "raster-dem",
-      url: "https://demotiles.maplibre.org/terrain-tiles/tiles.json",
-      tileSize: 256,
-      maxzoom: 12,
-      encoding: "terrarium"
-    });
-  }
-  if (!map.getLayer("ucc-terrain-hillshade")) {
-    const firstSymbol = map.getStyle().layers.find(layer => layer.type === "symbol");
-    map.addLayer({
-      id: "ucc-terrain-hillshade",
-      type: "hillshade",
-      source: "ucc-terrain-dem",
-      paint: {
-        "hillshade-exaggeration": 0.28,
-        "hillshade-shadow-color": "#788b83",
-        "hillshade-highlight-color": "#fff8e9",
-        "hillshade-accent-color": "#a4b2a5",
-        "hillshade-illumination-direction": 335
-      }
-    }, firstSymbol ? firstSymbol.id : undefined);
-  }
-  if (is3DView) map.setTerrain({ source: "ucc-terrain-dem", exaggeration: 1.3 });
-}
+// Terrain DEM disabled: the remote raster-dem source caused MapLibre tile-wrap
+// errors that could interrupt map rendering and zoom/pan interactions.
 
 function add3DBuildings() {
   const style = map.getStyle();
@@ -212,7 +187,6 @@ function initMap() {
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: "metric" }), "bottom-right");
   map.on("load", () => {
     applyCampusPalette();
-    addTerrainRelief();
     add3DBuildings();
     setNotice("Enhanced 3D view enabled with terrain shading, detailed building extrusions and clearer roads. Building heights depend on available OpenStreetMap data.");
   });
@@ -343,7 +317,6 @@ function drawRoute(points,gpsStartLocation) {
 }
 function updateMapView() {
   is3DView = !is3DView;
-  if (map.getSource("ucc-terrain-dem")) map.setTerrain(is3DView ? { source: "ucc-terrain-dem", exaggeration: 1.3 } : null);
   map.easeTo({ pitch: is3DView ? 60 : 0, bearing: is3DView ? -24 : 0, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1450, easing: t => 1 - Math.pow(1 - t, 3) });
   byId("map-view-toggle").textContent = is3DView ? "Switch to 2D" : "Switch to 3D";
   byId("map-view-toggle").setAttribute("aria-pressed", String(is3DView));
