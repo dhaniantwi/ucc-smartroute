@@ -58,6 +58,7 @@ public final class OpenStreetMapPedestrianRouter {
             // only for matching a supplied street name; it does not limit snapping.
             location.put("radius", SEARCH_RADIUS_METRES);
         }
+        payload.put("alternates", 2);
         payload.put("costing", "pedestrian");
         payload.put("units", "kilometers");
         payload.put("shape_format", "polyline6");
@@ -87,7 +88,31 @@ public final class OpenStreetMapPedestrianRouter {
             throw new IOException("OpenStreetMap pedestrian routing could not find a route: " + detail);
         }
 
-        JsonNode trip = root.path("trip");
+        Location startPoint = waypoints.get(0);
+        Location endPoint = waypoints.get(1);
+        PedestrianRoute primary = parseTrip(root.path("trip"), startPoint, endPoint);
+        List<AlternativeRoute> alternatives = new ArrayList<>();
+        JsonNode alternateTrips = root.path("alternates");
+        if (alternateTrips.isArray()) {
+            for (JsonNode alternate : alternateTrips) {
+                try {
+                    JsonNode alternateTrip = alternate.has("trip") ? alternate.path("trip") : alternate;
+                    PedestrianRoute parsed = parseTrip(alternateTrip, startPoint, endPoint);
+                    if (!parsed.geometry().equals(primary.geometry())) alternatives.add(new AlternativeRoute(parsed.geometry(), parsed.distanceMetres(),
+                            parsed.durationSeconds(), parsed.instructions(),
+                            parsed.startOffsetMetres(), parsed.endOffsetMetres()));
+                } catch (IOException ignored) {
+                    // An alternative is optional. Never discard a valid primary route
+                    // because an alternate is malformed or fails the endpoint check.
+                }
+            }
+        }
+        return new PedestrianRoute(primary.geometry(), primary.distanceMetres(),
+                primary.durationSeconds(), primary.instructions(),
+                primary.startOffsetMetres(), primary.endOffsetMetres(), alternatives);
+    }
+
+    PedestrianRoute parseTrip(JsonNode trip, Location startPoint, Location endPoint) throws IOException {
         JsonNode legs = trip.path("legs");
         if (!legs.isArray() || legs.isEmpty()) {
             throw new IOException("OpenStreetMap did not return a pedestrian route for these points.");
@@ -120,8 +145,6 @@ public final class OpenStreetMapPedestrianRouter {
             throw new IOException("The pedestrian routing service returned incomplete route data.");
         }
 
-        Location startPoint = waypoints.get(0);
-        Location endPoint = waypoints.get(1);
         RouteGeometryLoader.Coordinate first = geometry.get(0);
         RouteGeometryLoader.Coordinate last = geometry.get(geometry.size() - 1);
         double startOffset = distanceMetres(startPoint.latitude(), startPoint.longitude(),
@@ -139,7 +162,7 @@ public final class OpenStreetMapPedestrianRouter {
         }
 
         return new PedestrianRoute(geometry, kilometres * 1000.0,
-                durationSeconds, instructions, startOffset, endOffset);
+                durationSeconds, instructions, startOffset, endOffset, List.of());
     }
 
     static double distanceMetres(double lat1, double lon1, double lat2, double lon2) {
@@ -199,8 +222,23 @@ public final class OpenStreetMapPedestrianRouter {
             int durationSeconds,
             List<String> instructions,
             double startOffsetMetres,
-            double endOffsetMetres) {
+            double endOffsetMetres,
+            List<AlternativeRoute> alternatives) {
         public PedestrianRoute {
+            geometry = List.copyOf(geometry);
+            instructions = List.copyOf(instructions);
+            alternatives = List.copyOf(alternatives);
+        }
+    }
+
+    public record AlternativeRoute(
+            List<RouteGeometryLoader.Coordinate> geometry,
+            double distanceMetres,
+            int durationSeconds,
+            List<String> instructions,
+            double startOffsetMetres,
+            double endOffsetMetres) {
+        public AlternativeRoute {
             geometry = List.copyOf(geometry);
             instructions = List.copyOf(instructions);
         }

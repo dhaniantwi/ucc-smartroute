@@ -404,15 +404,42 @@ function updateMapView() {
     : "2D top-down view enabled. Switch back to 3D to explore the campus in perspective.");
 }
 
-function showRouteDetails(data) {
-  byId("route-empty").classList.add("hidden"); byId("route-result").classList.remove("hidden");
-  byId("distance").textContent=Math.round(data.distanceMetres)+" m"; byId("distance-label").textContent="OPENSTREETMAP WALKING DISTANCE · ENDPOINT-CHECKED";
-  const seconds=Math.max(0,Number(data.durationSeconds)||0); const mins=Math.max(1,Math.round(seconds/60)); byId("duration").textContent=seconds ? (mins>=60?Math.floor(mins/60)+" hr "+(mins%60)+" min":mins+" min") : "Unavailable";
-  const list=byId("route-steps"); list.innerHTML="";
-  data.locations.forEach((location,index)=>{const li=document.createElement("li");const kind=index===0?"START":index===data.locations.length-1?"DESTINATION":"JUNCTION / WAYPOINT "+index;li.innerHTML='<span class="step-dot"></span><span><span class="route-step-name">'+escapeHtml(location.name)+'</span><span class="route-step-kind">'+kind+'</span></span>';list.appendChild(li);});
-  const directionsPanel=byId("walking-directions-panel"); const directions=byId("walking-instructions"); directions.innerHTML=""; (data.maneuvers||[]).forEach(instruction=>{const item=document.createElement("li");item.textContent=instruction;directions.appendChild(item);}); directionsPanel.classList.toggle("hidden",directions.children.length===0); byId("geometry-note").textContent=(data.notice||"Walking geometry is from OpenStreetMap; campus coordinates still need field verification.")+" Endpoint offsets: start "+Math.round(data.startOffsetMetres)+" m, destination "+Math.round(data.endOffsetMetres)+" m.";
+function formatWalkingDuration(seconds) {
+  const mins=Math.max(1,Math.round((Number(seconds)||0)/60));
+  return mins>=60?Math.floor(mins/60)+" hr "+(mins%60)+" min":mins+" min";
 }
-function clearRouteDetails(){clearRoute();byId("route-result").classList.add("hidden");byId("route-empty").classList.remove("hidden");}
+function renderRouteOption(option,locations,gpsOrigin,notice) {
+  drawRoute(option.geometry,gpsOrigin);
+  byId("distance").textContent=Math.round(option.distanceMetres)+" m";
+  byId("distance-label").textContent="OPENSTREETMAP WALKING DISTANCE · ENDPOINT-CHECKED";
+  byId("duration").textContent=formatWalkingDuration(option.durationSeconds);
+  const list=byId("route-steps");list.innerHTML="";
+  locations.forEach((location,index)=>{const li=document.createElement("li");const kind=index===0?"START":index===locations.length-1?"DESTINATION":"JUNCTION / WAYPOINT "+index;li.innerHTML='<span class="step-dot"></span><span><span class="route-step-name">'+escapeHtml(location.name)+'</span><span class="route-step-kind">'+kind+'</span></span>';list.appendChild(li);});
+  const directionsPanel=byId("walking-directions-panel");const directions=byId("walking-instructions");directions.innerHTML="";
+  (option.maneuvers||[]).forEach(instruction=>{const item=document.createElement("li");item.textContent=instruction;directions.appendChild(item);});
+  directionsPanel.classList.toggle("hidden",directions.children.length===0);
+  byId("geometry-note").textContent=(notice||"Walking geometry is from OpenStreetMap; campus coordinates still need field verification.")
+    +" Endpoint offsets: start "+Math.round(option.startOffsetMetres)+" m, destination "+Math.round(option.endOffsetMetres)+" m.";
+}
+function showRouteDetails(data,gpsOrigin=null) {
+  byId("route-empty").classList.add("hidden");byId("route-result").classList.remove("hidden");
+  const options=[{...data,label:"Primary route"},...(data.alternatives||[]).map((route,index)=>({...route,label:"Alternative "+(index+1)}))];
+  const container=byId("route-alternatives");container.innerHTML="";
+  container.classList.toggle("hidden",options.length<2);
+  options.forEach((option,index)=>{
+    const button=document.createElement("button");button.type="button";button.className="route-option-button"+(index===0?" is-active":"");
+    button.setAttribute("aria-pressed",index===0?"true":"false");
+    button.textContent=option.label+" · "+Math.round(option.distanceMetres)+" m · "+formatWalkingDuration(option.durationSeconds);
+    button.addEventListener("click",()=>{
+      container.querySelectorAll(".route-option-button").forEach(item=>{item.classList.remove("is-active");item.setAttribute("aria-pressed","false");});
+      button.classList.add("is-active");button.setAttribute("aria-pressed","true");
+      renderRouteOption(option,data.locations,gpsOrigin,data.notice);
+    });
+    container.appendChild(button);
+  });
+  renderRouteOption(options[0],data.locations,gpsOrigin,data.notice);
+}
+function clearRouteDetails(){clearRoute();byId("route-result").classList.add("hidden");byId("route-empty").classList.remove("hidden");byId("route-alternatives").classList.add("hidden");}
 
 async function loadLocations(){
   try{
@@ -433,7 +460,7 @@ async function findRoute(){
     if(gpsMode){if(!navigator.geolocation)throw new Error("This browser does not support GPS location.");const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:10000}));gpsOrigin={latitude:position.coords.latitude,longitude:position.coords.longitude};routeUrl+="&lat="+encodeURIComponent(gpsOrigin.latitude)+"&lon="+encodeURIComponent(gpsOrigin.longitude);setNotice("GPS position acquired. Finding a direct mapped pedestrian route to your destination…");}
     else routeUrl+="&from="+encodeURIComponent(from);
     const response=await fetch(routeUrl);const data=await response.json();if(!response.ok)throw new Error(data.error||"No route could be calculated.");
-    drawRoute(data.geometry,gpsOrigin);showRouteDetails(data);setNotice("A mapped pedestrian route was found and its endpoints passed the proximity check. Tilted 3D view remains active.");
+    showRouteDetails(data,gpsOrigin);setNotice("A mapped pedestrian route was found and its endpoints passed the proximity check. Tilted 3D view remains active.");
   }catch(error){clearRouteDetails();setError(error.message);setNotice(error.message);}
   finally{button.disabled=false;button.innerHTML='Find walking route <span>→</span>';}
 }

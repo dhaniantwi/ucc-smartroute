@@ -226,11 +226,25 @@ public final class SmartRouteServer {
                     .collect(Collectors.joining(",", "[", "]"));
             String instructionsJson = walkingRoute.instructions().stream()
                     .map(SmartRouteServer::quote).collect(Collectors.joining(",", "[", "]"));
+            String alternativesJson = walkingRoute.alternatives().stream().map(alternative -> {
+                String geometry = alternative.geometry().stream()
+                        .map(point -> "[" + point.latitude() + "," + point.longitude() + "]")
+                        .collect(Collectors.joining(",", "[", "]"));
+                String maneuvers = alternative.instructions().stream()
+                        .map(SmartRouteServer::quote).collect(Collectors.joining(",", "[", "]"));
+                return "{" + quote("distanceMetres") + ":" + alternative.distanceMetres()
+                        + "," + quote("durationSeconds") + ":" + alternative.durationSeconds()
+                        + "," + quote("geometry") + ":" + geometry
+                        + "," + quote("maneuvers") + ":" + maneuvers
+                        + "," + quote("startOffsetMetres") + ":" + alternative.startOffsetMetres()
+                        + "," + quote("endOffsetMetres") + ":" + alternative.endOffsetMetres() + "}";
+            }).collect(Collectors.joining(",", "[", "]"));
 
             sendJson(exchange, 200, "{\"distanceMetres\":" + walkingRoute.distanceMetres()
                     + ",\"durationSeconds\":" + walkingRoute.durationSeconds()
                     + ",\"locations\":" + pathJson + ",\"geometry\":" + pointsJson
                     + ",\"maneuvers\":" + instructionsJson
+                    + ",\"alternatives\":" + alternativesJson
                     + ",\"simulated\":false,\"gpsStart\":" + gpsStart
                     + ",\"startOffsetMetres\":" + walkingRoute.startOffsetMetres()
                     + ",\"endOffsetMetres\":" + walkingRoute.endOffsetMetres()
