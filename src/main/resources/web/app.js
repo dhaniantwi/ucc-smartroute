@@ -544,6 +544,22 @@ async function runDijkstra() {
     renderAlgorithmSequence(data.locations,"DIJKSTRA");
   } catch(error) {byId("algorithm-output").textContent=error.message+"\n\nThe current graph may not contain a verified connection between these locations.";}
 }
+
+let deferredInstallPrompt=null;
+window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();deferredInstallPrompt=event;
+  const button=byId("install-app");if(button)button.classList.remove("hidden");
+});
+byId("install-app").addEventListener("click",async()=>{
+  if(!deferredInstallPrompt)return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt=null;byId("install-app").classList.add("hidden");
+});
+window.addEventListener("appinstalled",()=>{byId("install-app").classList.add("hidden");setNotice("UCC SmartRoute has been installed on this device.");});
+window.addEventListener("offline",()=>setNotice("Offline mode: the cached campus directory and saved places remain available. Map imagery and live walking routes need an internet connection."));
+window.addEventListener("online",()=>setNotice("Connection restored. Live map and walking directions are available again."));
+
 function registerOfflineSupport() {
   if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")) {
     navigator.serviceWorker.register("/service-worker.js").catch(error=>console.warn("Offline support unavailable:",error));
