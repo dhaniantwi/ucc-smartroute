@@ -35,6 +35,7 @@ public final class SmartRouteServer {
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
         server.createContext("/api/health", exchange -> sendJson(exchange, 200, "{\"status\":\"ok\",\"service\":\"UCC SmartRoute\"}"));
         server.createContext("/api/locations", application::locations);
+        server.createContext("/api/map-config", application::mapConfig);
         server.createContext("/api/offline-package", application::offlinePackage);
         server.createContext("/api/nearby", application::nearby);
         server.createContext("/api/shortest-path", application::shortestPath);
@@ -45,6 +46,23 @@ public final class SmartRouteServer {
         server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());
         server.start();
         System.out.println("UCC SmartRoute web server listening on port " + port);
+    }
+
+    /**
+     * Exposes only the Mapbox public token required by browser-side raster tiles.
+     * The token is intentionally public; secret Mapbox tokens must never be used here.
+     */
+    private void mapConfig(HttpExchange exchange) throws IOException {
+        if (!"GET".equals(exchange.getRequestMethod())) {
+            sendJson(exchange, 405, "{\"error\":\"GET required\"}");
+            return;
+        }
+        String publicToken = System.getenv().getOrDefault("MAPBOX_PUBLIC_TOKEN", "");
+        if (!publicToken.isBlank() && !publicToken.startsWith("pk.")) {
+            publicToken = "";
+        }
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        sendJson(exchange, 200, "{" + quote("mapboxPublicToken") + ":" + quote(publicToken) + "}");
     }
 
     private void locations(HttpExchange exchange) throws IOException {
