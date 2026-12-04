@@ -1,7 +1,6 @@
 const byId = id => document.getElementById(id);
 const fromSelect = byId("from");
 const toSelect = byId("to");
-const algorithmStart = byId("algorithm-start");
 let campusLocations = [];
 let routeMarker = null;
 let gpsMarker = null;
@@ -196,18 +195,55 @@ function addCampusDetailLayers() {
   }
 }
 
-function setSatelliteMode(enabled) {
+let mapImageryConfigPromise = null;
+async function getMapImageryConfig() {
+  if (!mapImageryConfigPromise) {
+    mapImageryConfigPromise = fetch('/api/map-config', { cache: 'no-store' })
+      .then(response => {
+        if (!response.ok) throw new Error('Map imagery configuration is unavailable.');
+        return response.json();
+      })
+      .catch(error => {
+        console.warn('Using Esri satellite imagery fallback:', error);
+        return { mapboxPublicToken: '' };
+      });
+  }
+  return mapImageryConfigPromise;
+}
+
+async function setSatelliteMode(enabled) {
   if (!map || !map.isStyleLoaded()) return;
   const satelliteLayerId = 'ucc-satellite-imagery-layer';
   if (!map.getSource('ucc-satellite-imagery')) {
+    const config = await getMapImageryConfig();
+    if (!map || !map.isStyleLoaded()) return;
+    const useMapbox = typeof config.mapboxPublicToken === 'string'
+      && config.mapboxPublicToken.startsWith('pk.');
+    const tileUrl = useMapbox
+      ? 'https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}.jpg90?access_token=' + encodeURIComponent(config.mapboxPublicToken)
+      : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
     map.addSource('ucc-satellite-imagery', {
       type: 'raster',
-      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-      tileSize: 256, maxzoom: 19,
-      attribution: 'Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community'
+      tiles: [tileUrl],
+      tileSize: 256,
+      maxzoom: useMapbox ? 22 : 19,
+      attribution: useMapbox
+        ? 'Imagery © Mapbox, © Maxar, © Earthstar Geographics'
+        : 'Imagery © Esri, Vantor, Earthstar Geographics, and the GIS User Community'
     });
     const firstSymbol = map.getStyle().layers.find(layer => layer.type === 'symbol');
-    map.addLayer({ id: satelliteLayerId, type: 'raster', source: 'ucc-satellite-imagery', paint: { 'raster-opacity': 1 } }, firstSymbol ? firstSymbol.id : undefined);
+    map.addLayer({
+      id: satelliteLayerId, type: 'raster', source: 'ucc-satellite-imagery',
+      paint: {
+        'raster-opacity': 1,
+        'raster-brightness-min': 0.02,
+        'raster-brightness-max': 0.98,
+        'raster-contrast': 0.12,
+        'raster-saturation': 0.08,
+        'raster-fade-duration': 0,
+        'raster-resampling': 'linear'
+      }
+    }, firstSymbol ? firstSymbol.id : undefined);
   }
   if (enabled) {
     satelliteOriginalVisibility.clear();
@@ -226,6 +262,9 @@ function setSatelliteMode(enabled) {
     map.setLayoutProperty(satelliteLayerId, 'visibility', 'none');
   }
   satelliteMode = enabled;
+  // A top-down camera avoids the perspective compression that can make
+  // aerial tiles look softer when the map is tilted.
+  map.easeTo({ pitch: enabled ? 0 : (is3DView ? 50 : 0), bearing: enabled ? 0 : (is3DView ? -24 : 0), duration: 450 });
   const button = byId('satellite-toggle');
   button.textContent = enabled ? 'Satellite: On' : 'Satellite view';
   button.setAttribute('aria-pressed', String(enabled));
@@ -444,11 +483,22 @@ function clearRouteDetails(){clearRoute();byId("route-result").classList.add("hi
 async function loadLocations(){
   try{
     const response=await fetch("/api/locations");if(!response.ok)throw new Error("Could not load campus locations.");
-    campusLocations=await response.json();[fromSelect,toSelect,algorithmStart].forEach(setupAutocomplete);
-    if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";algorithmStart.value="Sam Jonah Library";}
+    campusLocations=await response.json();[fromSelect,toSelect].forEach(setupAutocomplete);
+    if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";}
     showCampusLocations();renderDirectory();renderSavedPlaces();applySharedLocationQuery();setNotice("Campus, nearby hostels and Cape Coast landmarks loaded. Search by name to choose a starting point or destination.");
     byId("map-subtitle").textContent=campusLocations.length+" campus, hostel and town places · 3D perspective";
-  }catch(error){setNotice(error.message);setError(error.message);}
+  }catch(error){
+    const offlinePackage = await readOfflinePackage();
+    if (offlinePackage && Array.isArray(offlinePackage.locations)) {
+      campusLocations = offlinePackage.locations;
+      [fromSelect,toSelect].forEach(setupAutocomplete);
+      if(campusLocations.length){fromSelect.value="Sam Jonah Library";toSelect.value="Science Market";}
+      showCampusLocations();renderDirectory();renderSavedPlaces();applySharedLocationQuery();
+      setNotice("Offline campus package loaded. Directory and campus markers are available; live walking directions and online map imagery still need internet.");
+      byId("map-subtitle").textContent=campusLocations.length+" downloaded campus and nearby places · offline data";
+      updateOfflinePackageControls(offlinePackage);
+    } else {setNotice(error.message);setError(error.message);}
+  }
 }
 
 async function findRoute(){
@@ -464,24 +514,6 @@ async function findRoute(){
   }catch(error){clearRouteDetails();setError(error.message);setNotice(error.message);}
   finally{button.disabled=false;button.innerHTML='Find walking route <span>→</span>';}
 }
-
-function renderAlgorithmSequence(items,algorithm) {
-  const container=byId("algorithm-visual");if(!container)return;container.innerHTML="";
-  const heading=document.createElement("div");heading.className="algorithm-visual-heading";heading.textContent=algorithm+" VISIT ORDER";container.appendChild(heading);
-  const sequence=document.createElement("div");sequence.className="algorithm-sequence";
-  (items||[]).forEach((item,index)=>{const chip=document.createElement("span");chip.className="algorithm-node";chip.style.animationDelay=(index*45)+"ms";chip.textContent=(index+1)+". "+item.name;sequence.appendChild(chip);});
-  container.appendChild(sequence);
-}
-async function runTraversal(algorithm){
-  const start=selectedLocationId(algorithmStart);if(!start){byId("algorithm-output").textContent="Choose a starting location from the suggestions.";return;}
-  try{const response=await fetch("/api/traversal?algorithm="+algorithm+"&start="+encodeURIComponent(start));const data=await response.json();if(!response.ok)throw new Error(data.error||"Traversal failed.");
-    const title=algorithm.toUpperCase()==="BFS"?"BREADTH-FIRST SEARCH":"DEPTH-FIRST SEARCH";
-    byId("algorithm-output").textContent=title+"\nVisited "+data.visited.length+" connected location(s):\n"+data.visited.map(item=>item.name).join(" → ")+"\n\nThe traversal follows the illustrative connected campus graph.";
-    renderAlgorithmSequence(data.visited,algorithm.toUpperCase());
-  }catch(error){byId("algorithm-output").textContent=error.message;}
-}
-async function runDemo(){try{const response=await fetch("/api/demo");const data=await response.json();byId("algorithm-output").textContent=data.report;clearRoute();setNotice("Illustrative algorithm demo uses a separate sample graph, not verified UCC paths.");}catch(error){byId("algorithm-output").textContent=error.message;}}
-
 
 let directoryOverride = null;
 const savedPlaceKey = "ucc-smartroute-saved-places";
@@ -562,16 +594,99 @@ async function shareCurrentRoute() {
   const url=new URL(window.location.href);url.search="";url.searchParams.set("from",from);url.searchParams.set("to",to);
   shareText("UCC SmartRoute walking directions",url.toString());
 }
-async function runDijkstra() {
-  const from=selectedLocationId(fromSelect),to=selectedLocationId(toSelect);
-  if(!from||!to){byId("algorithm-output").textContent="Choose a starting point and destination in Directions first.";return;}
+const OFFLINE_DB_NAME = "ucc-smartroute-offline";
+const OFFLINE_DB_VERSION = 1;
+const OFFLINE_STORE = "packages";
+const OFFLINE_PACKAGE_KEY = "ucc-campus";
+
+function openOfflineDatabase() {
+  return new Promise((resolve,reject) => {
+    if (!("indexedDB" in window)) { reject(new Error("This browser does not support offline package storage.")); return; }
+    const request = indexedDB.open(OFFLINE_DB_NAME, OFFLINE_DB_VERSION);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains(OFFLINE_STORE)) database.createObjectStore(OFFLINE_STORE);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open offline storage."));
+  });
+}
+async function writeOfflinePackage(packageData) {
+  const database = await openOfflineDatabase();
   try {
-    const response=await fetch("/api/shortest-path?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to));
-    const data=await response.json();if(!response.ok)throw new Error(data.error||"Dijkstra could not find a path.");
-    byId("algorithm-output").textContent="DIJKSTRA · WEIGHTED GRAPH\n"+data.locations.map((item,index)=>(index+1)+". "+item.name).join("\n")
-      +"\n\nTotal graph weight: "+Math.round(data.totalWeightMetres)+" m\n\nIMPORTANT: "+data.dataStatus+". This algorithm result is a classroom graph demonstration, not the mapped walking route.";
-    renderAlgorithmSequence(data.locations,"DIJKSTRA");
-  } catch(error) {byId("algorithm-output").textContent=error.message+"\n\nThe current graph may not contain a verified connection between these locations.";}
+    await new Promise((resolve,reject) => {
+      const transaction = database.transaction(OFFLINE_STORE,"readwrite");
+      transaction.objectStore(OFFLINE_STORE).put(packageData,OFFLINE_PACKAGE_KEY);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("Could not save offline package."));
+      transaction.onabort = () => reject(transaction.error || new Error("Offline package save was cancelled."));
+    });
+  } finally { database.close(); }
+}
+async function readOfflinePackage() {
+  try {
+    const database = await openOfflineDatabase();
+    try {
+      return await new Promise((resolve,reject) => {
+        const request = database.transaction(OFFLINE_STORE,"readonly").objectStore(OFFLINE_STORE).get(OFFLINE_PACKAGE_KEY);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error);
+      });
+    } finally { database.close(); }
+  } catch (error) { console.warn("Offline package storage unavailable:",error); return null; }
+}
+async function deleteOfflinePackage() {
+  const database = await openOfflineDatabase();
+  try {
+    await new Promise((resolve,reject) => {
+      const transaction = database.transaction(OFFLINE_STORE,"readwrite");
+      transaction.objectStore(OFFLINE_STORE).delete(OFFLINE_PACKAGE_KEY);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("Could not remove offline package."));
+    });
+  } finally { database.close(); }
+}
+function updateOfflinePackageControls(packageData) {
+  const downloadButton=byId("download-offline-package");
+  const removeButton=byId("remove-offline-package");
+  if (!downloadButton || !removeButton) return;
+  if (packageData) {
+    downloadButton.textContent="Update UCC offline package";
+    removeButton.classList.remove("hidden");
+    const manifest=packageData.manifest||{};
+    setNotice("UCC offline package saved · "+(manifest.locationCount||packageData.locations.length)+" places · "+(manifest.edgeCount||packageData.edges?.length||0)+" graph connections. Map imagery and live pedestrian directions remain online features.");
+  } else {
+    downloadButton.textContent="Download UCC offline package";
+    removeButton.classList.add("hidden");
+  }
+}
+async function downloadOfflinePackage() {
+  const button=byId("download-offline-package");
+  button.disabled=true;button.textContent="Preparing package…";
+  try {
+    const response=await fetch("/api/offline-package",{cache:"no-store"});
+    if(!response.ok) throw new Error("The UCC offline package could not be downloaded. Check your connection and try again.");
+    const packageData=await response.json();
+    if(!packageData.manifest || packageData.manifest.packageId!=="ucc-campus" || packageData.manifest.schemaVersion!==1
+      || !Array.isArray(packageData.locations) || !Array.isArray(packageData.edges)
+      || packageData.locations.length!==packageData.manifest.locationCount
+      || packageData.edges.length!==packageData.manifest.edgeCount) {
+      throw new Error("The downloaded campus package failed validation. Your previous saved package has been kept.");
+    }
+    await writeOfflinePackage(packageData);
+    updateOfflinePackageControls(packageData);
+    setNotice("UCC offline package saved on this device: "+packageData.locations.length+" places and "+packageData.edges.length+" graph connections. Graph weights are demonstration data; live walking directions and map imagery still require internet.");
+  } catch(error) { setNotice(error.message); }
+  finally { button.disabled=false; const saved=await readOfflinePackage();button.textContent=saved?"Update UCC offline package":"Download UCC offline package"; }
+}
+async function initialiseOfflinePackageControls() {
+  const saved=await readOfflinePackage();
+  updateOfflinePackageControls(saved);
+  byId("download-offline-package").addEventListener("click",downloadOfflinePackage);
+  byId("remove-offline-package").addEventListener("click",async()=>{
+    try { await deleteOfflinePackage();updateOfflinePackageControls(null);setNotice("The UCC offline package has been removed from this device."); }
+    catch(error) { setNotice(error.message); }
+  });
 }
 
 let deferredInstallPrompt=null;
@@ -597,17 +712,25 @@ function registerOfflineSupport() {
 
 byId("find-route").addEventListener("click",findRoute);
 byId("map-view-toggle").addEventListener("click",updateMapView);
-byId("satellite-toggle").addEventListener("click", () => setSatelliteMode(!satelliteMode));
+byId("satellite-toggle").addEventListener("click", () => {
+  const button = byId("satellite-toggle");
+  button.disabled = true;
+  setSatelliteMode(!satelliteMode)
+    .catch(error => {
+      console.error("Satellite imagery could not be enabled:", error);
+      setNotice("Satellite imagery could not be loaded. Please try again.");
+    })
+    .finally(() => { button.disabled = false; });
+});
 const updateJourneyMode=()=>byId("from-field").classList.toggle("hidden",byId("journey-mode-gps").checked);
 byId("journey-mode-gps").addEventListener("change",updateJourneyMode);byId("journey-mode-manual").addEventListener("change",updateJourneyMode);
 byId("swap").addEventListener("click",()=>{const value=fromSelect.value;fromSelect.value=toSelect.value;toSelect.value=value;});
-byId("run-bfs").addEventListener("click",()=>runTraversal("bfs"));byId("run-dfs").addEventListener("click",()=>runTraversal("dfs"));byId("run-demo").addEventListener("click",runDemo);
-byId("run-dijkstra").addEventListener("click",runDijkstra);
 byId("directory-search").addEventListener("input",()=>{directoryOverride=null;renderDirectory();});
 byId("directory-category").addEventListener("change",()=>{directoryOverride=null;renderDirectory();});
 byId("find-nearby").addEventListener("click",findNearbyPlaces);
 byId("share-route").addEventListener("click",shareCurrentRoute);
 document.addEventListener("click",event=>{if(!event.target.closest(".autocomplete"))document.querySelectorAll(".suggestions.open").forEach(menu=>menu.classList.remove("open"));});
 try { initMap(); } catch(error) { console.warn("Interactive map unavailable; keeping the campus directory available.",error); setNotice("Map imagery is unavailable. You can still browse cached campus places and saved locations."); }
+initialiseOfflinePackageControls();
 loadLocations();
 registerOfflineSupport();
